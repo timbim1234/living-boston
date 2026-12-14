@@ -19,6 +19,26 @@ def write(path, head, secs):
         b = enc(np.ascontiguousarray(a)); tab[k] = [len(body), int(a.size), a.dtype.str[1:], int(a.shape[-1]) if a.ndim > 1 else 1]; body += b + b'\0' * (-len(b) % 4)
     h = json.dumps({**head, 's': tab}, separators=(',', ':')).encode(); h += b' ' * (-len(h) % 4)
     with open(path + '.gz', 'wb') as f: f.write(gzip.compress(struct.pack('<4sI', b'LBT2', len(h)) + h + body, 9, mtime=0))
+def dec(raw, t, c, w):
+    """One section back from its bytes, the inverse of enc() (after Living Eindhoven's codec, MIT)."""
+    dt = np.dtype('<' + t)
+    if dt.kind == 'i' and dt.itemsize == 2:
+        n = c // w; out = np.empty((n, w), 'i2')
+        for j in range(w):
+            z = np.frombuffer(raw, 'u1', n, 2 * n * j).astype('i4') | (np.frombuffer(raw, 'u1', n, 2 * n * j + n).astype('i4') << 8)
+            out[:, j] = np.cumsum((z >> 1) ^ -(z & 1)).astype('i2')
+        return out if w > 1 else out[:, 0]
+    if dt == np.uint8:
+        a = np.cumsum(np.frombuffer(raw, 'u1', c).reshape(w, c // w).T.astype('i4'), axis=0).astype('u1'); return a if w > 1 else a[:, 0]
+    z = np.zeros(c, 'u8')
+    for k in range(dt.itemsize): z |= np.frombuffer(raw, 'u1', c, k * c).astype('u8') << np.uint64(8 * k)
+    z = z.astype('i8'); a = np.cumsum((z >> 1) ^ -(z & 1)).astype(dt); return a.reshape(-1, w) if w > 1 else a
+def read(path):
+    """A tile written by write(): its head and its sections."""
+    b = gzip.open(path).read(); assert b[:4] == b'LBT2', path
+    n = struct.unpack_from('<I', b, 4)[0]; h = json.loads(b[8:8 + n]); s = {}
+    for k, (o, c, t, w) in h.pop('s').items(): s[k] = dec(b[8 + n + o:], t, c, w)
+    return h, s
 def height(path, a): open(path, 'wb').write(gzip.compress(b'LBH2' + b''.join(enc(np.diff(a.astype('i4'), axis=1, prepend=0).astype('i2').reshape(-1, 1)) for _ in (0,)), 9, mtime=0))
 def convert(f):
     b = gzip.open(f).read()

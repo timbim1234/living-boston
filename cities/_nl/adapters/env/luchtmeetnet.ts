@@ -1,5 +1,5 @@
-// After Living Eindhoven (github.com/jdungen/living-eindhoven), MIT License: the copyright notice is in cities/aalsmeer/README.md.
-import { defineAdapter, ts } from '../../../../server/src/core/adapter.ts';
+// After Living Eindhoven (github.com/jdungen/living-eindhoven), MIT License: the copyright notice is in cities/_nl/README.md.
+import { defineAdapter, ts, type AdapterContext } from '../../../../server/src/core/adapter.ts';
 import { inBounds, type Entity } from '../../../../shared/model.ts';
 import { readings } from '../../../../server/src/adapters/env/_readings.ts';
 
@@ -7,10 +7,32 @@ import { readings } from '../../../../server/src/adapters/env/_readings.ts';
  * Luchtkwaliteit van Luchtmeetnet (RIVM, GGD Amsterdam en de provincies): de officiële meetstations, uurgemiddelden en
  * de luchtkwaliteitsindex (LKI, 1 tot 11). Open API zonder sleutel, redelijk gebruik: hooguit 100 verzoeken per 5 minuten
  * (api-docs.luchtmeetnet.nl). Twee verzoeken per station elke 20 minuten blijft daar ruim onder.
- * De stations in het kader staan hieronder: 14 (op 14-12-2026 nagelopen tegen alle 103 stations).
+ * Welke stations in het kader liggen, zoekt de feed zelf uit: de lijst van alle stations (zo'n 100) en hun plek worden
+ * een week bewaard en per ronde hooguit 40 tegelijk opgevraagd, zodat ook de eerste ronde onder de grens blijft.
  */
 const LMN = 'https://api.luchtmeetnet.nl/open_api';
-export const STATIONS = ['NL49565', 'NL49564', 'NL49561', 'NL49022', 'NL49021', 'NL49020', 'NL49019', 'NL49017', 'NL49016', 'NL49014', 'NL49012', 'NL49007', 'NL49003', 'NL49002'];
+type Station = { name: string; lat: number; lon: number; type: string };
+async function stations(ctx: AdapterContext): Promise<string[]> {
+  let all = ctx.cacheGet<string[]>('all');
+  if (!all) {
+    all = [];
+    for (let page = 1, last = 1; page <= last && page <= 20; page++) {
+      const d = await ctx.json(`${LMN}/stations?page=${page}&order_by=number`); last = d.pagination?.last_page ?? 1;
+      all.push(...(d.data ?? []).map((x: any) => String(x.number)));
+    }
+    if (all.length) ctx.cacheSet('all', all, 7 * 864e5);
+  }
+  let asked = 0;
+  for (const nr of all) {
+    if (ctx.cacheGet<Station>('st:' + nr) || asked >= 40) continue;
+    asked++;
+    try {
+      const d = (await ctx.json(`${LMN}/stations/${nr}`)).data, [lon, lat] = d.geometry.coordinates;
+      ctx.cacheSet('st:' + nr, { name: d.location, lat, lon, type: d.type }, 7 * 864e5);
+    } catch { /* volgende ronde opnieuw */ }
+  }
+  return all.filter((nr) => { const st = ctx.cacheGet<Station>('st:' + nr); return st && inBounds(st.lat, st.lon); });
+}
 const NAME: Record<string, string> = { PM25: 'PM2,5', PM10: 'PM10', NO2: 'NO₂', O3: 'Ozon', NO: 'NO', FN: 'Roet', SO2: 'SO₂', CO: 'CO', NH3: 'Ammoniak' };
 const TYPE: Record<string, string> = { Traffic: 'Verkeersstation', Regional: 'Regionaal station', Municipal: 'Stadsstation', Industrial: 'Industriestation', Other: 'Meetstation' };
 /** LKI 1-11, in de banden die Luchtmeetnet gebruikt */
@@ -23,14 +45,9 @@ export default defineAdapter({
   staleAfterMs: 4 * 3600e3,
   async poll(ctx) {
     const now = Date.now(), q = `start=${iso(now - 4 * 3600e3)}&end=${iso(now)}&order_by=timestamp_measured&order_direction=desc`, out: Entity[] = [];
-    for (const nr of STATIONS) {
+    for (const nr of await stations(ctx)) {
       try {
-        let st = ctx.cacheGet<{ name: string; lat: number; lon: number; type: string }>('st:' + nr);
-        if (!st) {
-          const d = (await ctx.json(`${LMN}/stations/${nr}`)).data, [lon, lat] = d.geometry.coordinates;
-          st = { name: d.location, lat, lon, type: d.type }; ctx.cacheSet('st:' + nr, st, 7 * 864e5);
-        }
-        if (!inBounds(st.lat, st.lon)) continue;
+        const st = ctx.cacheGet<Station>('st:' + nr)!;
         const m = (await ctx.json(`${LMN}/measurements?station_number=${nr}&${q}`)).data ?? [], latest = new Map<string, any>();
         for (const x of m) if (!latest.has(x.formula) || x.timestamp_measured > latest.get(x.formula).timestamp_measured) latest.set(x.formula, x);
         const lki = ((await ctx.json(`${LMN}/lki?station_number=${nr}&${q}`)).data ?? [])[0];

@@ -5,7 +5,10 @@ const V_BODY = /* glsl */ `
 attribute vec4 inst; varying vec3 vW; varying vec3 vN; varying float vR; varying float vY; varying vec3 vLp; uniform float uKeep,uLeaf;
 float hh(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
 void main(){
-  vec4 I=inst*32767.; float r=hh(I.xyz*.01); float H=I.w*.1; vec3 p=position; float rad=min(H*(.30+.14*r),6.4); bool con=r>.86; if(!con) rad*=mix(.84,1.,uLeaf); vR=r; vY=position.y;
+  vec4 I=inst*32767.; float r=hh(I.xyz*.01); float W=floor(I.w+.5); float H=W*.1; float rad=min(H*(.30+.14*r),6.4); bool con=r>.86;
+  ${'' /* a measured tree (a city's AHN bake): 2000 + 400 x crown radius in half metres + height in decimetres; its crown as measured, a conifer only when it is narrow */}
+  if(W>=2000.){ W-=2000.; float k=floor(W/400.); H=(W-k*400.)*.1; rad=k*.5; con=rad<H*.17&&r>.5; if(con) r=.87+.13*r; else r*=.86; }
+  vec3 p=position; if(!con) rad*=mix(.84,1.,uLeaf); vR=r; vY=position.y;
   if(con){ float t=clamp((p.y-.12)/.88,0.,1.); p.xz*=mix(1.25,.18,t)*.62; rad*=.85; H*=1.08; }
   else { float w=.82+.36*hh(position*3.1+I.xyz*.01); p.xz*=w; p.y*=.92+.16*hh(position+I.zxy*.013); }
   float a=r*40.; p.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz; vec3 q=vec3(p.x*rad,p.y*H,p.z*rad); q.x+=sin(uTime*1.3+I.x*.02+I.z*.013)*.02*H*p.y*p.y; vLp=position;

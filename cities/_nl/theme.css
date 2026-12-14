@@ -1,120 +1,199 @@
-/* Living Aalsmeer in de CityMaker-huisstijl.
-   Bron: Figma i1maZQCF8LTpJCErEJkUA1, pagina "00 Brand" (02 Foundations: kleuren, "Typografie · interface", hoeken, effecten),
-   en de componenten van de Citylabs-app (witte panelen, pillknoppen). Geladen na web/src/style.css.
-   Kleuren: clay voor tekst (stap 700 of donkerder), sky-700 voor koppen, lavender-700 als accent, statuskleuren alleen voor status.
-   Lichte stappen (50 tot 300) alleen als vlak, nooit als tekst. Lettertype: Roboto, 300/400/500. */
+/* De CityMaker-huisstijl voor de Nederlandse steden (cities/_nl); een stad laadt hem met @import in haar theme.css.
+   Bron: het Figma-bestand van CityMaker (00 Brand: 02 Foundations, 03 Iconen, 04 Components, 05 Modules) en de
+   Citylabs-app die het uitvoert (src/styles/tokens.css, buttons.css, panels.css, de Kaartenbak-header).
+   - Bovenbalk: als de Kaartenbak-header. Wit, logo links, de titel als lavender-20 pil met een statuslabel in het midden,
+     de introregel eronder in body-light. De kaart ligt daaronder in een vlak met een rand van clay-20 en radius-md.
+   - Knoppen op de kaart: map.button. Rond, wit; hover lavender-20; aan lavender-40. Iconen uit de CityMaker-sets
+     (theme/icons, uit public/assets/icons van de app), als masker zodat ze de tekstkleur volgen.
+   - Panelen: wit, radius-md (24), padding 24, shadow-panel. Koppen in heading (20/24), tekst in body (12/18).
+   - Kleur: clay-100 voor tekst, clay-80 en clay-60 voor zachter, lavender voor wat gekozen is, sky-100 voor focus,
+     statuskleuren alleen voor status. Lettertype Roboto 300/400/500. */
 
 @font-face { font-family: 'Roboto'; font-style: normal; font-weight: 300 500; font-display: swap; src: url(./theme/roboto-latin-wght.woff2) format('woff2'); }
 @font-face { font-family: 'Roboto'; font-style: italic; font-weight: 300 500; font-display: swap; src: url(./theme/roboto-italic-latin-wght.woff2) format('woff2'); }
 
 :root {
-  /* CityMaker-tokens (tokens/figma via de website-repo) */
-  --cm-clay-950: #221e2a; --cm-clay-800: #484450; --cm-clay-700: #6c6973; --cm-clay-600: #8f8f96; --cm-clay-200: #d3dae4; --cm-clay-100: #e8ebf1;
-  --cm-sky-800: #025076; --cm-sky-700: #0c6a99; --cm-sky-600: #3788b9; --cm-sky-500: #7dc6f6; --cm-sky-200: #cbe8fb;
-  --cm-lav-800: #443d8a; --cm-lav-700: #5b56aa; --cm-lav-200: #cfcfef; --cm-lav-100: #e7e7f7; --cm-lav-50: #f3f3fb;
-  --cm-success: #23824a; --cm-warning: #9a6700; --cm-danger: #c0392b;
-  --cm-shadow: 0 2px 8px rgba(0, 0, 0, .08), 12px 12px 12px 0 rgba(0, 0, 0, .05);
-  --cm-radius: 20px;
+  /* CityMaker-tokens, zoals de Citylabs-app ze noemt (src/styles/tokens.css) */
+  --sky-100: #7dc6f6; --sky-80: #97d1f8; --sky-60: #b1ddfa; --sky-40: #cbe8fb; --sky-20: #e5f4fd; --surface-sky: #f2f9fe;
+  --lavender-100: #8886d8; --lavender-80: #a09ee0; --lavender-60: #b8b6e8; --lavender-40: #cfcfef; --lavender-20: #e7e7f7; --surface-lavender: #f3f3fb;
+  --clay-100: #484450; --clay-80: #6c6973; --clay-60: #8f8f96; --clay-40: #b5b7c1; --clay-20: #d3dae4; --surface-clay: #f2f5f9;
+  --black: #101010; --white: #fff;
+  --status-success: #23824a; --status-warning: #9a6700; --status-danger: #c0392b;
+  --shadow-panel: 12px 12px 12px 0 rgba(0, 0, 0, .05); --shadow-lift: 0 2px 8px rgba(0, 0, 0, .08);
+  --radius-xs: 16px; --radius-sm: 20px; --radius-md: 24px; --radius-full: 9999px;
+  --heading: 400 20px/24px var(--ui); --section: 400 16px/20px var(--ui);
+  --body-strong: 500 12px/18px var(--ui); --body: 400 12px/18px var(--ui); --body-light: 300 12px/18px var(--ui);
+  --label-strong: 500 11px/16px var(--ui); --label-light: 300 11px/16px var(--ui);
+  /* de maten van de bovenbalk en het kaartvlak */
+  --bar: 86px; --rim: 16px;
+  /* de oude namen die de kaartlagen hieronder nog gebruiken */
+  --cm-clay-950: var(--black); --cm-clay-800: var(--clay-100); --cm-clay-700: var(--clay-80); --cm-clay-600: var(--clay-60); --cm-clay-200: var(--clay-20); --cm-clay-100: var(--surface-clay);
+  --cm-lav-700: var(--lavender-100); --cm-lav-100: var(--lavender-20);
+  --cm-shadow: var(--shadow-lift), var(--shadow-panel);
   /* de variabelen van de engine */
-  --ink: var(--cm-clay-950); --dim: var(--cm-clay-800); --faint: var(--cm-clay-700); --line: var(--cm-clay-200);
-  --bg: rgba(255, 255, 255, .96); --acc: var(--cm-lav-700);
+  --ink: var(--clay-100); --dim: var(--clay-80); --faint: var(--clay-60); --line: var(--clay-20);
+  --bg: var(--white); --acc: var(--lavender-100);
   --ui: 'Roboto', system-ui, sans-serif; --serif: 'Roboto', system-ui, sans-serif;
 }
-html, body { background: #e9eef8; color: var(--cm-clay-800); font: 400 12px/18px var(--ui); letter-spacing: .02em; }
-a { color: var(--acc); }
-a:hover { color: var(--cm-lav-800); }
-:focus-visible { outline: 2px solid var(--cm-lav-700); outline-offset: 2px; }
-svg { stroke-width: 1.4; }
+html, body { background: var(--white); color: var(--clay-100); font: var(--body); }
+a { color: var(--clay-100); text-decoration: underline; text-decoration-color: var(--lavender-40); text-underline-offset: 2px; }
+a:hover { color: var(--black); text-decoration-color: var(--lavender-100); }
+:focus-visible { outline: 2px solid var(--sky-100); outline-offset: 2px; }
+svg { stroke-width: 1.2; }
 
-/* panelen over de kaart: wit, rond, zachte schaduw */
-.mast, .rail, .feedbox, .status, .panel, .drawer, .tbar, .card { background: var(--bg); box-shadow: var(--cm-shadow); text-shadow: none; backdrop-filter: blur(8px); }
+/* ---- de lagen boven elkaar: kaart, namen op de kaart, de witte rand om het kaartvlak, de interface */
+#ui { z-index: 2; }
+.labels { z-index: 0; }
+body::after { content: ''; position: fixed; z-index: 1; pointer-events: none; inset: var(--bar) var(--rim) var(--rim);
+  border: 1px solid var(--clay-20); border-radius: var(--radius-md); box-shadow: 0 0 0 100vmax var(--white); }
+body:has(.ambient)::after, body.ambient::after, body.bare::after { display: none; }
 
-/* titelblok met het CityMaker-logo */
-.mast { left: 20px; top: 16px; padding: 46px 20px 14px; border-radius: var(--cm-radius); max-width: 300px;
-  background: url(./theme/citymaker-logo.svg) no-repeat 20px 18px / 104px auto, var(--bg); }
+/* ---- bovenbalk (Kaartenbak-header): logo | titelpil met introregel | knoppen */
+.mast { position: fixed; left: 0; right: 0; top: 0; height: var(--bar); max-width: none; margin: 0; padding: var(--rim) 24px;
+  display: grid; grid-template-columns: 1fr auto auto 1fr; grid-template-rows: 28px auto; column-gap: 0; row-gap: 8px; justify-items: center; align-items: center;
+  background: url(./theme/citymaker-logo.svg) no-repeat 24px 20px / 124px 20px, var(--white); text-shadow: none; box-shadow: none; border-radius: 0; pointer-events: auto !important; }
 .mast:before { content: none; }
-.mast h1 { font: 400 20px/24px var(--ui); letter-spacing: 0; color: var(--cm-sky-700); margin-bottom: 6px; }
-.mast .by { font-size: 11px; line-height: 16px; color: var(--cm-clay-700); margin: -2px 0 6px; }
-.mast .by a { text-decoration-color: var(--cm-lav-200); }
-.mast .by a:hover { color: var(--cm-lav-700); }
-.mast p { color: var(--cm-clay-800); font-size: 12px; line-height: 18px; }
-.clock { font-weight: 500; color: var(--cm-clay-950); }
+.mast h1 { grid-column: 2 / 4; grid-row: 1; display: inline-flex; align-items: center; gap: 8px; height: 28px; margin: 0; padding: 0 4px 0 12px;
+  background: var(--lavender-20); border-radius: var(--radius-full); font: var(--body-strong); letter-spacing: 0; color: var(--clay-100); white-space: nowrap; }
+.mast h1::after { content: 'beta'; padding: 0 8px; background: var(--white); border-radius: var(--radius-full); font: var(--label-strong); letter-spacing: .05em; color: var(--lavender-100); }
+.mast .by { grid-column: 1; grid-row: 2; justify-self: start; margin: 0; font: var(--label-light); color: var(--clay-60); white-space: nowrap; }
+.mast .by a { color: var(--clay-80); text-decoration-color: var(--clay-20); }
+.mast .by a:hover { color: var(--black); }
+.mast p { font: var(--body-light); color: var(--clay-60); white-space: nowrap; }
+.mast p:nth-of-type(2) { grid-column: 2; grid-row: 2; justify-self: end; }
+.mast p:nth-of-type(3) { grid-column: 3; grid-row: 2; justify-self: start; }
+.mast p:nth-of-type(3):not(:empty)::before { content: '·'; margin: 0 6px; }
+.mast .up { grid-column: 1; grid-row: 1; justify-self: start; margin: 0 0 0 140px; display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 16px 0 12px;
+  background: var(--white); border: 1px solid var(--clay-20); border-radius: var(--radius-md); font: var(--body); color: var(--clay-100); text-decoration: none; white-space: nowrap; }
+.mast .up:hover { border-color: var(--clay-40); color: var(--black); }
+.mast .up:active { transform: scale(.95); }
+.mast .up::before { content: ''; width: 16px; height: 16px; background: currentColor; mask: url(./theme/icons/terug.svg) center / contain no-repeat; -webkit-mask: url(./theme/icons/terug.svg) center / contain no-repeat; }
+.clock { font-weight: 400; color: var(--clay-80); margin-right: 6px; }
 
-/* gereedschapsbalk */
-.rail { right: 16px; top: 16px; border-radius: 999px; padding: 4px; gap: 2px; }
-.ib { border-radius: 999px; color: var(--cm-clay-700); }
-.ib:hover { color: var(--cm-clay-950); background: var(--cm-clay-100); }
-.ib.on { background: var(--cm-lav-100); color: var(--cm-lav-700); }
+/* ---- knoppen rechts in de balk: map.button met de CityMaker-iconen */
+.rail { position: fixed; right: 24px; top: calc((var(--bar) - 36px) / 2); padding: 0; gap: 4px; background: none; box-shadow: none; border-radius: 0; backdrop-filter: none; }
+.ib { width: 36px; height: 36px; border-radius: var(--radius-full); color: var(--clay-100); background: var(--white); transition: background .15s; }
+.ib:hover { color: var(--black); background: var(--lavender-20); }
+.ib.on, .ib.on:hover { color: var(--black); background: var(--lavender-40); }
+.ib:active { transform: scale(.95); }
+.rail .ib::before { content: ''; width: 20px; height: 20px; background: currentColor; mask: var(--i) center / contain no-repeat; -webkit-mask: var(--i) center / contain no-repeat; }
+.rail .ib:not(#b-time) svg { display: none; }
+#b-time::before { content: none !important; }
+#b-search { --i: url(./theme/icons/zoeken.svg); }
+#b-layers { --i: url(./theme/icons/lagen.svg); }
+#b-places { --i: url(./theme/icons/plekken.svg); }
+#b-ambient { --i: url(./theme/icons/sfeer.svg); }
+#b-stats { --i: url(./theme/icons/kaartlaag.svg); }
+#b-settings { --i: url(./theme/icons/instellingen.svg); }
+#b-about { --i: url(./theme/icons/info.svg); }
+.rail .ib:not([id^='b-'])::before { content: none; }
+.rail .ib:not([id^='b-']) svg { display: block; }
 
-/* wat er gebeurt in de stad */
-.feedbox { left: 20px; bottom: 62px; padding: 8px 16px 2px; border-radius: var(--cm-radius); }
-.feedbox:before { content: none; }
-.feedhead { font: 500 11px/16px var(--ui); color: var(--cm-clay-700); }
-.feed { padding-bottom: 14px; }
-.feed time, .feed em { font-size: 11px; }
-.feed .sev2 span { color: var(--cm-warning); }
-.feed .sev3 span { color: var(--cm-danger); }
-.status { left: 20px; bottom: 18px; padding: 6px 14px; border-radius: 999px; font-size: 11px; color: var(--cm-clay-700); }
-.status:hover { color: var(--cm-clay-950); }
-.status i { background: var(--cm-success); }
-.status.warn i { background: var(--cm-warning); }
-.status.off i { background: var(--cm-danger); }
+/* ---- panelen over de kaart (cm-panel): wit, radius-md, shadow-panel */
+.feedbox, .status, .panel, .drawer, .tbar, .card { background: var(--white); box-shadow: var(--shadow-lift), var(--shadow-panel); text-shadow: none; backdrop-filter: none; }
+.panel, .drawer { top: calc(var(--bar) + var(--rim)); right: calc(var(--rim) + 16px); width: 320px; border-radius: var(--radius-md); padding: 24px;
+  max-height: calc(100vh - var(--bar) - 3 * var(--rim) - 16px); scrollbar-color: var(--clay-20) transparent; }
+.drawer:not([hidden]) ~ .panel { bottom: calc(var(--rim) + 16px); }
+body:has(.drawer:not([hidden])) .drawer { max-height: calc(100vh - var(--bar) - 3 * var(--rim) - 16px); }
+.kick { font: var(--label-strong); color: var(--clay-80); }
+.panel h2 { font: var(--heading); letter-spacing: 0; color: var(--clay-100); }
+.panel h2.obs { font: var(--section); }
+.panel h3 { font: var(--body-strong); color: var(--clay-100); }
+.dh { align-items: center; }
+.dh h2 { font: var(--section); color: var(--clay-100); }
+.row dt { color: var(--clay-80); }
+.prov, .note, .src em, .quiet, .hint { font: var(--label-light); color: var(--clay-80); }
+.detail { color: var(--clay-80); }
 
-/* details en lades */
-.panel, .drawer { border-radius: 24px; padding: 20px 24px; scrollbar-color: var(--cm-clay-200) transparent; }
-.kick { font: 500 11px/16px var(--ui); color: var(--cm-clay-700); }
-.panel h2 { font: 400 20px/24px var(--ui); letter-spacing: 0; color: var(--cm-sky-700); }
-.panel h2.obs { font-size: 16px; line-height: 22px; }
-.panel h3, .dh h2 { font: 500 12px/18px var(--ui); color: var(--cm-clay-950); }
-.dh h2 { font: 400 16px/20px var(--ui); color: var(--cm-sky-700); }
-.x { color: var(--cm-clay-700); border-radius: 999px; }
-.x:hover { color: var(--cm-clay-950); background: var(--cm-clay-100); }
-.acts button, .acts a, .dh button { color: var(--cm-lav-700); font-weight: 500; }
-.acts .pri, .tbar .pri, .nl input[type=submit] { background: var(--cm-clay-800); color: #fff; border-radius: 999px; padding: 6px 16px; font-weight: 400; }
-.acts .pri:hover, .tbar .pri:hover, .nl input[type=submit]:hover { background: var(--cm-clay-700); text-decoration: none; }
-.score { font: 400 26px/1.1 var(--ui); color: var(--cm-sky-700); }
-.score em { font: 12px var(--ui); }
-.prov, .note, .src em { font-size: 11px; }
-.prov b { color: var(--cm-success); font-weight: 500; }
-.prov.soft b { color: var(--cm-warning); }
-.prov em, .live { color: var(--cm-danger); }
-.cert { border-left-color: var(--cm-success); }
-.cert.correlation { border-color: var(--cm-warning); }
-.cert.inferred { border-color: var(--cm-lav-700); }
-figure img, .stopimg { background: var(--cm-clay-100); }
-.chips button { background: var(--cm-clay-100); color: var(--cm-clay-800); border-radius: 999px; padding: 4px 12px; font-size: 12px; }
-.chips button:hover { background: var(--cm-lav-100); }
-.chips .on, .chips .on:hover { background: var(--cm-lav-700); color: #fff; }
-input[type=search] { border-bottom-color: var(--cm-clay-200); color: var(--cm-clay-950); }
-input[type=search]::placeholder { color: var(--cm-clay-700); }
+/* sluiten: 28px, rond, het CityMaker-kruis */
+.x { right: 16px; top: 16px; width: 28px; height: 28px; color: var(--clay-100); border-radius: var(--radius-full); }
+.x:hover { color: var(--black); background: var(--lavender-20); }
+.x svg { display: none; }
+.x, .statsbox .x, .statscard .x { font-size: 0; display: grid; place-items: center; padding: 0; }
+.x::before { content: ''; width: 16px; height: 16px; background: currentColor; mask: url(./theme/icons/sluiten.svg) center / contain no-repeat; -webkit-mask: url(./theme/icons/sluiten.svg) center / contain no-repeat; }
 
-/* schakelaars in de lagenlade, als in de Citylabs-app */
-.ly { color: var(--cm-clay-700); }
-.ly:has(:checked) { color: var(--cm-clay-950); }
-.ly input { background: var(--cm-clay-200); }
-.ly input:after { background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .2); }
-.ly input:checked { background: var(--cm-lav-700); }
-.ly em { color: var(--cm-warning); }
+/* knoppen: donker (cm-btn--dark) voor de hoofdactie, licht klein (cm-btn--light-small) voor de rest */
+.acts { gap: 8px; flex-wrap: wrap; }
+.acts button, .acts a, .dh button { display: inline-flex; align-items: center; height: 28px; padding: 0 16px; background: var(--white); border: 1px solid var(--clay-20);
+  border-radius: var(--radius-md); font: var(--body); color: var(--clay-100); text-decoration: none; }
+.acts button:hover, .acts a:hover, .dh button:hover { border-color: var(--clay-40); color: var(--black); text-decoration: none; }
+.acts .pri, .tbar .pri, .nl input[type=submit] { height: 32px; padding: 0 24px; background: var(--clay-100); border: 0; color: var(--white); border-radius: var(--radius-md); font: var(--body); }
+.acts .pri:hover, .tbar .pri:hover, .nl input[type=submit]:hover { background: var(--clay-80); color: var(--white); }
+.acts button:active, .acts a:active, .dh button:active, .acts .pri:active { transform: scale(.95); }
+
+.score { font: 400 32px/36px var(--ui); color: var(--clay-100); }
+.score em { font: var(--body); color: var(--clay-80); }
+.prov b { color: var(--status-success); font-weight: 500; }
+.prov.soft b { color: var(--status-warning); }
+.prov em, .live { color: var(--status-danger); }
+.cert { border-left-color: var(--status-success); }
+.cert.correlation { border-color: var(--status-warning); }
+.cert.inferred { border-color: var(--lavender-100); }
+figure img, .stopimg { background: var(--surface-clay); }
+
+/* keuzepillen (navbar.title): lavender-20, gekozen lavender-40 */
+.chips { gap: 8px; }
+.chips button { height: 28px; padding: 0 12px; background: var(--lavender-20); color: var(--clay-100); border-radius: var(--radius-full); font: var(--body); }
+.chips button:hover { color: var(--black); background: var(--lavender-40); }
+.chips .on, .chips .on:hover { background: var(--lavender-40); color: var(--black); font-weight: 500; }
+
+/* zoeken (search): het veld als cm-input */
+input[type=search] { height: 36px; padding: 0 16px 0 36px; border: 1px solid var(--clay-20); border-radius: var(--radius-full); color: var(--clay-100); font: var(--body);
+  background: var(--white) url(./theme/icons/zoeken.svg) no-repeat 14px center / 14px; }
+input[type=search]:focus { border-color: var(--lavender-100); }
+input[type=search]::placeholder { color: var(--clay-60); }
+.res button:hover span, .res button:focus span, .feed button:hover span { color: var(--black); }
+.res button, .feed button { border-radius: 12px; }
+.res button:hover, .feed button:hover { background: rgba(152, 152, 242, .08); }
+input[type=range] { accent-color: var(--lavender-100); }
+
+/* schakelaars in de lagenlade */
+.ly { color: var(--clay-80); }
+.ly:has(:checked) { color: var(--clay-100); }
+.ly input { width: 28px; height: 16px; border-radius: 8px; background: var(--clay-20); }
+.ly input:after { left: 2px; top: 2px; width: 12px; height: 12px; background: var(--white); box-shadow: 0 1px 2px rgba(0, 0, 0, .2); }
+.ly input:checked { background: var(--lavender-100); }
+.ly input:checked:after { transform: translateX(12px); background: var(--white); }
+.ly em { color: var(--status-warning); font-style: normal; }
+.drawer legend { font: var(--label-strong); color: var(--clay-80); }
 
 /* bronnen en hun stand */
-.src summary i { background: var(--cm-clay-600); }
-.s-ok i { background: var(--cm-success) !important; }
-.s-stale i, .s-starting i { background: var(--cm-warning) !important; }
-.s-error i { background: var(--cm-danger) !important; }
-.s-baked i { background: var(--cm-sky-600) !important; }
-.legend i { background: var(--cm-clay-600); }
-.lg-observed i { background: var(--cm-success); }
-.lg-estimated i { background: var(--cm-sky-600); }
-.lg-scheduled i { background: var(--cm-warning); }
-.lg-historical i { background: var(--cm-clay-600); }
-.lg-simulated i { background: var(--cm-lav-700); }
+.src summary i { background: var(--clay-60); }
+.s-ok i { background: var(--status-success) !important; }
+.s-stale i, .s-starting i { background: var(--status-warning) !important; }
+.s-error i { background: var(--status-danger) !important; }
+.s-baked i { background: var(--sky-100) !important; }
+.legend li { grid-template-columns: 15px 96px 1fr; }
+.legend b { font-weight: 500; }
+.legend i { background: var(--clay-60); }
+.lg-observed i { background: var(--status-success); }
+.lg-estimated i { background: var(--sky-100); }
+.lg-scheduled i { background: var(--status-warning); }
+.lg-historical i { background: var(--clay-60); }
+.lg-simulated i { background: var(--lavender-100); }
 
-/* tijdbalk, melding, welkomstkaart */
-.tbar { border-radius: 999px; padding: 8px 18px; }
-.sp { color: var(--cm-clay-700); }
-.toast { top: 80px; font: 400 16px/20px var(--ui); color: var(--cm-sky-700); background: var(--bg); padding: 8px 18px; border-radius: 999px; box-shadow: var(--cm-shadow); text-shadow: none; }
+/* ---- links onder in het kaartvlak: wat er gebeurt, en de stand van de bronnen */
+.feedbox { left: calc(var(--rim) + 16px); bottom: calc(var(--rim) + 60px); padding: 12px 20px 4px; border-radius: var(--radius-md); }
+.feedbox:before { content: none; }
+.feedhead { font: var(--body-strong); color: var(--clay-100); }
+.feed { padding-bottom: 16px; }
+.feed time, .feed em { font: var(--label-light); color: var(--clay-60); }
+.feed .sev2 span { color: var(--status-warning); }
+.feed .sev3 span { color: var(--status-danger); }
+.status { left: calc(var(--rim) + 16px); bottom: calc(var(--rim) + 16px); height: 32px; padding: 0 16px; border-radius: var(--radius-full); font: var(--label-light); color: var(--clay-80); }
+.status:hover { color: var(--black); }
+.status i { background: var(--status-success); }
+.status.warn i { background: var(--status-warning); }
+.status.off i { background: var(--status-danger); }
+
+/* ---- tijdbalk, melding, welkomstkaart */
+.tbar { bottom: calc(var(--rim) + 16px); border-radius: var(--radius-full); padding: 8px 20px; }
+.sp { color: var(--clay-60); }
+.sp.on { color: var(--black); }
+.toast { top: calc(var(--bar) + var(--rim) + 16px); font: var(--body-strong); color: var(--white); background: var(--clay-100); padding: 4px 16px; border-radius: var(--radius-full); box-shadow: var(--shadow-lift); text-shadow: none; }
 .caption { font: 300 22px/1.3 var(--ui); color: #fff; }
-.card { border-radius: 24px; padding: 18px 22px 14px; font-size: 13px; line-height: 20px; }
+.card { border-radius: var(--radius-md); padding: 24px; font: var(--body); }
+.card h2 { font: var(--heading); color: var(--clay-100); }
 
 /* namen op de kaart: Roboto, wit met een donkere rand om leesbaar te blijven op het 3D-beeld */
 .lb { text-shadow: 0 0 3px #221e2ae0, 0 0 8px #221e2ab0, 0 1px 2px #221e2a; }
@@ -122,51 +201,66 @@ input[type=search]::placeholder { color: var(--cm-clay-700); }
 .lb.town { font: 500 14px var(--ui); }
 .lb.hood { font: 500 13px var(--ui); }
 .lb.sub { font: 400 12px var(--ui); }
-.lb.water { font: italic 400 14px var(--ui); color: var(--cm-sky-200); text-shadow: 0 0 7px var(--cm-sky-800); }
+.lb.water { font: italic 400 14px var(--ui); color: var(--sky-40); text-shadow: 0 0 7px #025076; }
 .lb.isl { font: italic 400 12.5px var(--ui); }
 
 /* oude kaarten, rondleidingen, aanmelden */
-.past select, .nl input[type=email] { background: #fff; color: var(--cm-clay-950); border: 1px solid var(--cm-clay-200); border-radius: 12px; }
-.yearrow b { font: 400 20px var(--ui); color: var(--cm-sky-700); }
-#pastnote, #tourbar { background: var(--bg); color: var(--cm-clay-800); border: 1px solid var(--cm-clay-200); box-shadow: var(--cm-shadow); }
-#pastnote button, #tourbar button { background: var(--cm-clay-100); }
-#pastnote button:hover, #tourbar button:hover { background: var(--cm-lav-100); }
-#tourbar .tt span, #tourbar .auto { color: var(--cm-clay-700); }
+.past select, .nl input[type=email] { height: 36px; background: var(--white); color: var(--clay-100); border: 1px solid var(--clay-20); border-radius: var(--radius-full); padding: 0 16px; }
+.yearrow b { font: var(--heading); color: var(--clay-100); }
+#pastnote, #tourbar { background: var(--white); color: var(--clay-100); border: 1px solid var(--clay-20); border-radius: var(--radius-md); box-shadow: var(--shadow-lift), var(--shadow-panel); bottom: calc(var(--rim) + 16px); }
+#pastnote button, #tourbar button { background: var(--lavender-20); border-radius: var(--radius-full); }
+#pastnote button:hover, #tourbar button:hover { background: var(--lavender-40); }
+#tourbar .tt span, #tourbar .auto { color: var(--clay-80); }
 
 /* laadscherm en het scherm zonder 3D */
 html .boot { background: linear-gradient(180deg, #e9eef8 0%, #f3f2f0 100%); }
-html .boot::before { content: ''; width: 132px; height: 22px; margin-bottom: 36px; background: url(./theme/citymaker-logo.svg) center / contain no-repeat; }
-html .boot svg { stroke: var(--cm-sky-700); }
-html .boot svg .ghost { stroke: var(--cm-clay-200); }
-html .boot svg .sea { stroke: var(--cm-sky-500); }
-html .boot h1 { font: 400 clamp(30px, 5vw, 40px)/1.1 var(--ui); letter-spacing: 0; color: var(--cm-sky-700); }
-html .boot p { font: 400 14px/1.45 var(--ui); color: var(--cm-clay-700); }
+html .boot::before { content: ''; width: 124px; height: 20px; margin-bottom: 36px; background: url(./theme/citymaker-logo.svg) center / contain no-repeat; }
+html .boot svg { stroke: var(--clay-100); }
+html .boot svg .ghost { stroke: var(--clay-20); }
+html .boot svg .sea { stroke: var(--sky-100); }
+html .boot h1 { font: 400 clamp(30px, 5vw, 40px)/1.1 var(--ui); letter-spacing: 0; color: var(--clay-100); }
+html .boot p { font: 300 14px/1.45 var(--ui); color: var(--clay-80); }
 html .fall { background: #e9eef8; }
-html .fall div { background: linear-gradient(#f3f2f000, #f3f2f0f0 62%); color: var(--cm-clay-800); font-family: var(--ui); }
-html .fall h1 { font: 400 36px/1.1 var(--ui); color: var(--cm-sky-700); }
-html .fall p { color: var(--cm-clay-800); }
-html .fall button, html .fall a.go { background: var(--cm-clay-800); color: #fff; border-radius: 999px; }
+html .fall div { background: linear-gradient(#f3f2f000, #f3f2f0f0 62%); color: var(--clay-100); font-family: var(--ui); }
+html .fall h1 { font: 400 36px/1.1 var(--ui); color: var(--clay-100); }
+html .fall p { color: var(--clay-100); }
+html .fall button, html .fall a.go { background: var(--clay-100); color: #fff; border-radius: var(--radius-md); }
 
-@media (max-width: 760px) {
-  .mast { left: 12px; top: 62px; padding: 40px 16px 10px; background-position: 16px 14px; background-size: 96px auto; }
-  .mast h1 { font-size: 18px; line-height: 22px; }
-  .rail { left: 12px; right: 12px; top: 10px; }
-  .feedbox, .status { left: 12px; }
-}
-
-/* ---- the data layer in the Kaartenbak style (Figma "20 Kaartenbak redesigns", B1): white cards, Roboto, lavender for what is chosen */
-.statsbox, .statslegend, .statscard, .statstip { background: var(--bg); box-shadow: var(--cm-shadow); border-radius: 20px; font-family: var(--ui); text-shadow: none; }
-.statsbox { padding: 18px 20px 14px; top: 132px; }
-.statsbox h2, .statscard h2 { font: 400 20px/24px var(--ui); letter-spacing: .01em; color: var(--cm-clay-950); }
-.statsbox .chh { font: 400 13px/18px var(--ui); color: var(--cm-clay-950); padding: 8px 0; }
-.statsbox .chi button { font: 400 12px/18px var(--ui); color: var(--cm-clay-800); }
-.statsbox .chi button.on { background: #E7E7F7; color: var(--cm-clay-950); font-weight: 500; }
-.statsbox .seg button.on { border-color: var(--cm-lav-700); color: var(--cm-lav-700); background: #F3F3FB; }
-.statslegend { padding: 14px 20px 12px; }
-.statslegend .lh b { font: 500 12px/18px var(--ui); color: var(--cm-clay-950); }
-.statscard { border-radius: 24px; padding: 20px 22px; top: 100px; }
-.statscard .big b { font: 400 32px/36px var(--ui); color: var(--cm-clay-950); }
-.statscard .row { font: 400 12px/18px var(--ui); }
-.statscard .go { background: #CFCFEF; border: 0; color: var(--cm-clay-950); font: 500 12px/18px var(--ui); }
-.statstip { border-radius: 12px; padding: 8px 12px; }
+/* ---- de kaartlaag in de Kaartenbak-stijl (Figma "20 Kaartenbak redesigns", B1): witte kaarten, lavender voor wat gekozen is */
+.statsbox, .statslegend, .statscard, .statstip { background: var(--white); box-shadow: var(--shadow-lift), var(--shadow-panel); border-radius: var(--radius-sm); font-family: var(--ui); text-shadow: none; }
+.statsbox { padding: 20px 20px 16px; top: calc(var(--bar) + var(--rim)); left: calc(var(--rim) + 16px); max-height: calc(100vh - var(--bar) - 340px); }
+.statslegend { left: calc(var(--rim) + 16px); bottom: calc(var(--rim) + 16px); padding: 16px 20px 12px; }
+.statsbox h2, .statscard h2 { font: var(--heading); letter-spacing: 0; color: var(--clay-100); }
+.statsbox .chh { font: var(--body); color: var(--clay-100); padding: 8px 0; }
+.statsbox .chi button { font: var(--body); color: var(--clay-80); border-radius: 12px; }
+.statsbox .chi button:hover { background: rgba(152, 152, 242, .08); color: var(--black); }
+.statsbox .chi button.on { background: var(--lavender-20); color: var(--black); font-weight: 500; }
+.statsbox .seg button.on { border-color: var(--lavender-100); color: var(--black); background: var(--surface-lavender); }
+.statslegend .lh b { font: var(--body-strong); color: var(--clay-100); }
+.statscard { border-radius: var(--radius-md); padding: 24px; top: calc(var(--bar) + var(--rim)); right: calc(var(--rim) + 16px); }
+.statscard .big b { font: 400 32px/36px var(--ui); color: var(--clay-100); }
+.statscard .row { font: var(--body); }
+.statscard .go { background: var(--clay-100); border: 0; color: var(--white); font: var(--body); height: 32px; border-radius: var(--radius-md); }
+.statscard .go:hover { background: var(--clay-80); }
+.statstip { border-radius: 12px; padding: 8px 12px; font: var(--body); color: var(--clay-100); }
 .statstip span::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--s); margin-right: 6px; }
+
+/* ---- smal scherm: logo en titel boven, de knoppen eronder over de hele breedte, geen rand om de kaart */
+@media (max-width: 900px) {
+  .mast p { display: none; }
+  .mast { grid-template-rows: 28px; }
+}
+@media (max-width: 760px) {
+  :root { --bar: 104px; --rim: 0px; }
+  body::after { border: 0; border-top: 1px solid var(--clay-20); border-radius: 0; }
+  .mast { padding: 12px; background-position: 12px 16px; background-size: 104px 17px; grid-template-columns: 1fr auto; }
+  .mast h1 { grid-column: 2; justify-self: end; }
+  .mast .by { display: none; }
+  .mast .up { margin-left: 116px; padding: 0 10px; font-size: 0; gap: 0; }
+  .rail { left: 8px; right: 8px; top: 56px; justify-content: space-between; }
+  .panel, .drawer { right: 8px; left: 8px; width: auto; top: calc(var(--bar) + 8px); max-height: calc(100vh - var(--bar) - 16px); }
+  .feedbox, .status, .statsbox, .statslegend { left: 8px; }
+  .feedbox { bottom: 52px; }
+  .status { bottom: 8px; }
+  .statscard { right: 8px; top: calc(var(--bar) + 8px); }
+}

@@ -4,7 +4,7 @@ import { gtfsRoutes, vehiclePositions, type GtfsRoute } from '../../../../server
 import { kindOf } from '../../../../server/src/adapters/transit/gtfs-rt.ts';
 
 /**
- * Buses and trams around Aalsmeer, from OVapi's GTFS-realtime vehicle positions for the whole of the Netherlands. The
+ * Buses and trams in the frame, from OVapi's GTFS-realtime vehicle positions for the whole of the Netherlands. The
  * same as the engine's transit feed, with two Dutch differences: the static GTFS for the country is about 200 MB, past
  * the engine's 30 MB cap, so it is fetched with a larger cap once a day and only its route table is kept (in the cache, so
  * a restart does not fetch it again); and the operator is read from the vehicle id ("2026-12-14:CXX:M341:79").

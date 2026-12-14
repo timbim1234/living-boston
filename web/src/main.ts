@@ -5,6 +5,8 @@ import { PastMaps } from './live/pastmaps.ts';
 import { Overlays } from './live/overlays.ts';
 import './style.css';
 import 'virtual:city-theme';
+import locale from 'virtual:city-locale';
+import { translate } from './ui/i18n.ts';
 import * as THREE from 'three';
 import { Engine, SoftwareOnly } from './engine/engine.ts';
 import { isPhone } from './engine/device.ts';
@@ -21,6 +23,7 @@ import { Labels, type Place } from './ui/labels.ts';
 import { toX, toZ } from '../../shared/geo.ts';
 import { h, hourIn } from './ui/dom.ts';
 import { CITY } from '../../shared/city.ts';
+if (locale) translate(locale);
 const SQUARES = CITY.labels?.squares ? new RegExp(CITY.labels.squares) : null;
 
 const boot = document.querySelector('.boot') as HTMLElement, ink = boot.querySelector('.ink') as SVGPathElement;

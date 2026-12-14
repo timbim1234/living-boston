@@ -1,0 +1,54 @@
+/* Het stedenmenu, als het Citylabs-overzicht van de CityMaker-app: de navbar met logo en tab, de hintregel, en
+   kaarten van 320 × 240 (cards.css: .cm-card, .cm-card-placeholder, de statusbadge van ToolCard). */
+@font-face { font-family: 'Roboto'; font-weight: 300 500; font-display: swap; src: url(/steden/roboto.woff2) format('woff2'); }
+:root {
+  --sky-80: #97d1f8; --sky-100: #7dc6f6; --lavender-100: #8886d8; --lavender-80: #a09ee0; --lavender-40: #cfcfef; --lavender-20: #e7e7f7;
+  --clay-100: #484450; --clay-80: #6c6973; --clay-60: #8f8f96; --clay-20: #d3dae4; --black: #101010; --white: #fff;
+  --ui: 'Roboto', system-ui, sans-serif;
+  --heading: 400 20px/24px var(--ui); --body: 400 12px/18px var(--ui); --body-light: 300 12px/18px var(--ui); --label-strong: 500 11px/16px var(--ui);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { font-family: var(--ui); color: var(--black); letter-spacing: .03em; background: linear-gradient(180deg, #e9eef8 0%, #f3f2f0 100%) fixed; }
+h2, p { margin: 0; }
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid var(--sky-100); outline-offset: 2px; }
+
+/* navbar: wit, logo links, de tab gecentreerd met een lavender streep eronder */
+.topbar { position: fixed; inset: 0 0 auto; z-index: 2; height: 169px; padding: 30px 40px 20px; background: var(--white); border-bottom: 1px solid var(--clay-20); }
+.logo { display: inline-flex; margin-top: 9px; }
+.logo img { width: 124px; height: 20px; display: block; }
+.tabs { position: absolute; left: 50%; top: 30px; transform: translateX(-50%); display: flex; gap: 20px; }
+.tab { position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: 8px; min-width: 80px; padding: 8px 0; font: var(--body); color: var(--clay-80); }
+.tab img { width: 32px; height: 32px; }
+.tab::after { content: ''; position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%); width: 32px; height: 3px; border-radius: 2px; background: var(--lavender-80); opacity: 0; }
+.tab:hover, .tab.on { color: var(--black); }
+.tab.on::after { opacity: 1; }
+
+/* canvas met de hint en de kaarten */
+.canvas { display: flex; flex-direction: column; align-items: center; gap: 24px; max-width: 1920px; margin: 0 auto; padding: calc(169px + 64px) 40px 40px; }
+.hint { display: flex; align-items: center; justify-content: center; gap: 12px; font: var(--body-light); text-align: center; }
+.hint span { width: 24px; height: 24px; flex: none; border-radius: 24px; background: var(--sky-80); display: inline-flex; align-items: center; justify-content: center; }
+.hint span img { width: 12px; height: 10px; }
+.grid { display: grid; grid-template-columns: repeat(3, 320px); gap: 24px; }
+.card-link { display: block; border-radius: 24px; }
+.card { position: relative; width: 320px; height: 240px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 20px;
+  background: var(--white); border-radius: 24px; transition: transform 160ms ease; }
+.card-link:hover .card { transform: scale(1.02); }
+.card-link[aria-current] .card { box-shadow: 0 0 0 2px var(--lavender-40); }
+.badge { position: absolute; top: 16px; right: 16px; padding: 2px 8px; border-radius: 9999px; background: var(--lavender-20); color: var(--lavender-100); font: var(--label-strong); letter-spacing: .05em; }
+.art { width: 120px; height: 100px; border-radius: 16px; background: var(--lavender-20); display: grid; place-items: center; overflow: hidden; }
+.art svg { width: 108px; height: auto; fill: none; stroke: var(--clay-100); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.art svg .ghost { display: none; }
+.art svg .sea { stroke: var(--sky-100); }
+.card h2 { font: var(--heading); text-align: center; color: var(--black); }
+.card p { font: var(--body-light); text-align: center; letter-spacing: .05em; color: var(--clay-100); margin-top: -8px; }
+
+@media (max-width: 1100px) { .grid { grid-template-columns: repeat(2, 320px); } }
+@media (max-width: 720px) {
+  .topbar { height: 120px; padding: 20px 16px; }
+  .tabs { top: 50px; }
+  .canvas { padding: calc(120px + 32px) 16px 16px; }
+  .grid { grid-template-columns: 1fr; width: 100%; }
+  .card { width: 100%; }
+}

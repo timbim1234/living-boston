@@ -1,0 +1,181 @@
+# De Nederlandse basis
+
+Wat elke Nederlandse stad deelt: de bake met de landelijke registers, de Nederlandse live feeds en de CityMaker-stijl. Een
+stad (`cities/regio-amsterdam/`, `cities/zwolle/`) heeft zelf alleen haar `city.json`, `bake.json`, een
+`bake.sh` van één regel, een `theme.css` die deze stijl importeert, een `locale.ts` die de Nederlandse woorden laadt,
+`adapters/nl.ts` die de feeds hieronder aanzet en `registry/sources.json`. Deze map is geen stad: hij heeft geen `city.json`.
+
+| Bestand | Wat het doet |
+|---|---|
+| `bake.sh` | Het recept: de wereldwijde bake (`tools/bake/world.sh`) met de landelijke registers waar die beter zijn |
+| `bake/` | De scripts van dat recept; ze lezen het kader uit `cities/<stad>/city.json` |
+| `adapters/` | De landelijke live feeds; ze filteren op het kader |
+| `theme.css` + `theme/` | De CityMaker-stijl (zie hieronder): de tokens, de bovenbalk, panelen, knoppen en iconen |
+| `locale.ts` | De interface in het Nederlands: alle teksten van de engine, met regels voor teksten met een getal erin |
+
+## Een stad toevoegen
+
+```sh
+npm run new-city -- zwolle "Zwolle" 52.5125 6.0944 10      # middelpunt en halve breedte in km
+```
+
+Daarna: kopieer `bake.sh`, `theme.css`, `locale.ts`, `adapters/nl.ts` en `registry/sources.json` van een bestaande Nederlandse stad,
+zet in `bake.json` het OSM-extract dat het kader dekt (heel Nederland als het over een provinciegrens gaat), en schrijf
+`city.json` in het Nederlands: `"units": "metric"`, `"locale": "nl-NL"`, plekken, de namen van het water, teksten en bronvermelding. Bak met een
+eigen tegelmap, zodat de tegels van een andere stad blijven staan:
+
+```sh
+EP_ONLINE_KEY_FILE=pad/naar/.env.local TILES_DIR=.geo/zwolle-tegels CITY=zwolle sh tools/bake.sh
+TILES_DIR=.geo/zwolle-tegels DATA_DIR=data-zwolle CITY=zwolle npm run dev
+```
+
+Een stad met een kader van ongeveer 20 × 20 km kost een uur bakken en 2 tot 3 GB aan downloads in `.geo/<stad>/`; de
+tegels zelf zijn 100 tot 200 MB. Verandert het kader, dan haalt de bake wat ervan afhangt (Overture, OSM-lagen, het
+maaiveldraster, de BGT) vanzelf opnieuw op; de 3DBAG-pagina's en de bomen per vierkante kilometer worden hergebruikt.
+
+## Draaien op Windows
+
+De bake is voor Linux en macOS geschreven, maar draait in Git Bash met een gewone Python 3.12:
+
+```sh
+python -m venv .geo/venv-world
+.geo/venv-world/Scripts/python.exe -m pip install -r tools/bake/requirements.txt
+mkdir -p .geo/venv-world/bin
+printf '#!/bin/sh\nexec "$(dirname "$0")/../Scripts/python.exe" "$@"\n' > .geo/venv-world/bin/python
+```
+
+Draai de tests vanuit `C:/...` met een hoofdletter: vanuit `c:/...` laadt vitest zichzelf twee keer en faalt elk testbestand.
+
+## Gebouwen uit de 3DBAG
+
+`bake/bag3d.py` haalt alle dakdelen (LoD1.3) in het kader op bij de WFS van de [3DBAG](https://3dbag.nl/) (TU Delft en 3DGI,
+CC BY 4.0) en schrijft ze in de vorm van Overture, zodat de gewone bake ze leest:
+
+- **Hoogte**: het 70e percentiel van het dak min het maaiveld, per dakdeel. Een huis met een lage aanbouw of een hal met
+  een hoger kantoor houdt zo zijn trappen.
+- **Dak**: een schuin dak krijgt zijn nok en een zadeldak; een plat dak blijft plat.
+- **Kassen** (`b3_kas_warenhuis`, `b3_is_glas_dak`) krijgen een eigen uiterlijk: licht glas, nokken, en 's nachts bij de
+  helft het oranje groeilicht.
+- **Bouwjaar** (`oorspronkelijkbouwjaar`) gaat mee, zodat **Tijd → De stad in een jaar** de stad laat groeien.
+- Overture-gebouwen die buiten elk 3DBAG-pand vallen, blijven staan.
+
+De WFS-pagina's worden bewaard in `.geo/<stad>/3dbag/`. De omrekening van RD naar WGS84 staat in `bake/rd.py` (de
+benaderingsformules, beter dan een meter), zodat er geen PROJ-installatie nodig is.
+
+### Echte daken (LoD2.2)
+
+Na de gewone bake vervangen twee scripts de blokken door de echte dakvormen uit de 3DBAG:
+
+- `bake/fetch_lod22.py` vraagt bij de WFS welke 3DBAG-tegels in het kader vallen en haalt hun CityJSON op, gecontroleerd
+  met de sha256 van de 3DBAG. Ze staan in `.geo/<stad>/3dbag-lod22/`.
+- `bake/meshes.py` maakt van elk pand een mesh met zijn eigen dakvlakken en schrijft de gebouwtegels opnieuw, met
+  bouwjaar en energielabel erbij. Het materiaal (baksteen, beton, glas, kas) volgt het OSM-gebouwtype en de hoogte;
+  de kleuren blijven die van de stijl. Overture-gebouwen buiten elk 3DBAG-pand blijven als blok staan.
+
+## De ondergrond uit de BGT
+
+`bake/fetch_bgt.py` haalt de [BGT](https://www.kadaster.nl/zakelijk/registraties/basisregistraties/bgt) (CC BY 4.0) in
+één extract voor het hele kader op bij de download-API van PDOK. Dat zijn wegdelen, bermen en verkeerseilanden,
+begroeid en onbegroeid terrein, water en oevers. Zo'n extract bevat ook de oude versies van objecten; alleen de huidige,
+bestaande vlakken op maaiveld blijven over. Bruggen en tunnels blijven bij de OSM-wegen. (De OGC-API van PDOK geeft
+hetzelfde, maar met ongeveer 14 seconden per pagina van 1000 zou dat uren duren.)
+
+`bake/bgt_layers.py` zet die vlakken in de OSM-lagen die de bake leest, met een materiaal per soort: asfalt, klinkers,
+stoep, plein, fietspad, parkeervlak, erf, en de bestaande kleuren voor gras, park, bos, struiken, riet, akker, zand en
+water. De bake (`tools/bake/bake.py`, naar Living Eindhoven) legt ze over de grond, de straat bovenop. Een straat die op
+verharding ligt, krijgt geen geschatte breedte met stoep meer, alleen een smalle strook voor zijn markering, lantaarns en
+verkeer. De kleuren zijn rustig en vlak (`web/src/engine/ground.ts`), zonder stenen of voegen: de plattegrond wordt
+scherper, niet realistischer.
+
+Alleen de grond opnieuw bakken, zonder de gebouwen en bomen te raken: `python tools/bake/bake.py <G> <tegels> ground`
+en daarna `codec.py`.
+
+## Bomen uit de AHN
+
+`bake/bomen.py` zet elke boom op de kaart zoals het [AHN](https://www.ahn.nl/) (CC0, via de WCS van PDOK) hem heeft
+gemeten, in plaats van de paar OSM-bomen en de willekeurige vulling van parken en bossen. Per vierkante kilometer:
+
+1. het oppervlak (`dsm_05m`) en het maaiveld (`dtm_05m`), allebei gelezen op 1 m; het verschil is de hoogte van wat er
+   staat;
+2. weg met wat geen boom is: elk gebouw (plus een meter), alles onder 2,5 m en alles wat glad is. Een kroon verstrooit
+   de laser, een dak, brugdek of woonboot niet;
+3. een boom is een top in dat bladerdak, gezocht in een venster dat met de hoogte meegroeit; zijn kroon is het
+   bladerdak dat het dichtst bij die top ligt, met de straal van een cirkel met dezelfde oppervlakte, en minstens een
+   kwart van de hoogte (het AHN wordt in de winter gevlogen, als een kale kroon smaller meet dan hij in blad is).
+
+Hetzelfde idee als stap A3 van de [Utrecht-pijplijn](https://robau.github.io/utrecht-open-data/), maar op de rasters in
+plaats van de puntenwolk. De bomen blijven abstracte bollen en kegels in de gewone boomkleuren; alleen hun plek, hoogte
+en kroonbreedte zijn gemeten. Een smalle, hoge kroon wordt een conifeer. Alleen de gevonden bomen worden bewaard
+(`.geo/<stad>/ahn-bomen/`), niet de rasters. De straatlantaarns in de boomtegels blijven staan.
+
+## Kaartlagen
+
+De knop **Kleur de kaart op** (sneltoets `K`) kleurt de buurten of de gebouwen naar een cijfer, in de stijl van de
+Kaartenbak-ontwerpen. De opzet (een textuur over grond en gebouwen, `uZoneTex` in `env.ts`) en de CBS- en RIVM-scripts
+komen uit [Living Eindhoven](https://github.com/jdungen/living-eindhoven) (MIT). Ze schrijven in `cities/<stad>/static/stats/`.
+
+| Script | Bron | Wat het maakt |
+|---|---|---|
+| `bake/cbs.py` | CBS Kerncijfers wijken en buurten, 2016 tot nu (CC BY 4.0), grenzen van PDOK | `static/stats/buurten.json` + `buurten.png` (een raster van 20 m met de buurt per cel) |
+| `bake/gezondheid.py` | RIVM Gezondheidsmonitor (CC BY 4.0) | gezondheidscijfers in hetzelfde bestand |
+| `bake/energielabels.py` | EP-Online (RVO), het totaalbestand (gedeeld in `.geo/ep-online/`); sleutel in `EP_ONLINE_API_KEY` of `EP_ONLINE_KEY_FILE` | het label per pand, in de tegels (**Energielabel per gebouw**) |
+| `bake/labels_buurt.py` | idem | per buurt: woningen met label, aandeel A of beter, aandeel E/F/G |
+| `bake/rudifun.py` | PBL: RUDIFUN 2026 en de Gebiedstegels, per buurt (het bestand in de Citylabs-repo, `data/gebiedstegels-pbl/`, of `RUDIFUN_CSV`) | Karakter: wijktype, stedelijkheid, mediaan bouwjaar. Ruimte: FSI, GSI, OSR, bouwlagen, MXI, woningen per hectare |
+| `bake/kea.py` | Klimaateffectatlas (WMS van de landelijke atlas) | `static/stats/kea/*.png`: hitte-eiland, gevoelstemperatuur, afstand tot koelte, overstromingskans, bodemdaling |
+| `bake/plekken.py` | OpenStreetMap (het regio-extract) | `static/stats/plekken.json`: zalen, kunst in de openbare ruimte en markten voor de lagen onder Stadsleven |
+
+Een aandeel energielabels is een aandeel van de woningen **met** een label: niet elke woning heeft er een.
+
+## Live feeds
+
+| Adapter | Bron | Op de kaart |
+|---|---|---|
+| `adapters/transit/ovapi.ts` | OVapi (GTFS-realtime voor heel Nederland) | bussen, trams en treinen in het kader |
+| `adapters/env/luchtmeetnet.ts` | Luchtmeetnet (RIVM, GGD, provincies) | de meetstations in het kader (die zoekt de feed zelf op), met de luchtkwaliteitsindex |
+| `adapters/roads/laden-parkeren.ts` | NDW DOT-NL en het Nationaal Parkeerregister (RDW) | openbare laadpunten (één per 250 m plus alle snelladers) en parkeergarages met vrije plaatsen; een garage zonder punt wordt herkend aan de gemeenten uit `static/stats/buurten.json` |
+| `adapters/transit/deelmobiliteit.ts` | Dashboard Deelmobiliteit (CROW) | deelfietsen en deelscooters, geteld per vak van 250 m |
+
+De laatste drie komen uit Living Eindhoven en zijn hier op het kader en in het Nederlands gezet.
+
+Living Eindhoven (github.com/jdungen/living-eindhoven) valt onder de MIT-licentie, Copyright (c) 2026 Living Boston
+contributors. Dat geldt voor de overgenomen delen: `bake/cbs.py`, `bake/gezondheid.py`, `bake/fetch_lod22.py`,
+`bake/meshes.py`, `bake/bgt_layers.py`, het leggen van de BGT-vlakken in `tools/bake/bake.py`, de tegellezer in
+`tools/bake/codec.py`, de opzet van de kaartlaag (`web/src/ui/stats.ts`, `zone()` in `web/src/engine/env.ts`) en de drie
+adapters hierboven.
+
+## Voor het online gaat
+
+- **OVapi** vraagt een `USER_AGENT` met naam en contactadres in `.env`.
+- **Rechten op de PBL-cijfers.** Het buurtbestand van de Gebiedstegels is aan CityMaker aangeleverd; ga na of het in een
+  openbare app mag.
+- **EP-Online**: ga na of de sleutel voor dit gebruik bedoeld is.
+
+## Nog te doen
+
+- **Gebouwkaarten.** De BAG (gebruik, oppervlakte, adressen) en de energielabels passen op de laag met gebouwrecords.
+- **Nederlandse feeds.** Waterstand en wind van Rijkswaterstaat, KNMI-waarschuwingen, de treinen van NS.
+- **Lagen zonder bron.** De lagenlade toont nog lagen die alleen in Boston een bron hebben (metro, berichten aan de
+  scheepvaart, 311-meldingen). Ze staan uit of zijn leeg; verbergen per stad vraagt een haakje in de engine.
+- **OV-lijnen op de kaart.** De dienstregeling van heel Nederland is te groot om zomaar te bakken; een uitsnede per stad
+  zou de bussen op hun routes laten rijden.
+- **De verre grond** (tegels van 4 km) gebruikt de BGT nog niet.
+
+## De stijl en de taal
+
+De stijl volgt het Figma-bestand van CityMaker (00 Brand: Foundations, Iconen, Components, Modules) zoals de
+Citylabs-app het uitvoert (`src/styles/tokens.css`, `buttons.css`, `panels.css` en de Kaartenbak-header):
+
+- **Bovenbalk** als de Kaartenbak-header: wit, logo links met de credit eronder, in het midden de titel als
+  lavender-20-pil met het label "beta" en daaronder klok, datum en weer in body-light, rechts de kaartknoppen.
+- **Kaartvlak** onder de balk met een rand van clay-20 en radius-md (24), zoals het kaartvlak van de Kaartenbak.
+  Op een telefoon vult de kaart het scherm en staan de knoppen onder het logo.
+- **Kaartknoppen** als map.button: rond, 36 px, hover lavender-20, aan lavender-40. De iconen in `theme/icons` komen uit
+  de iconensets van de app (`public/assets/icons`: utility, toolbar, GIS, categorieën); er is geen CityMaker-icoon voor
+  de tijd van de dag, daar blijft de maan van de engine.
+- **Panelen** wit, radius-md, padding 24, shadow-panel; koppen in heading (20/24), lijsten in body (12/18). Knoppen
+  als cm-btn: donker (clay-100) voor de hoofdactie, licht klein met een clay-20-rand voor de rest. Keuzepillen
+  lavender-20, gekozen lavender-40; schakelaars lavender-100; focus sky-100.
+
+De taal komt uit `locale.ts`, via een haakje in de engine (`web/src/ui/i18n.ts`, `virtual:city-locale`): de engine
+schrijft Engels, en wat op de pagina komt wordt vervangen. Een tekst die nog Engels is, voeg je daar toe; een tekst met
+een getal of naam erin krijgt een regel. `"locale": "nl-NL"` in `city.json` zet datums en getallen in het Nederlands.

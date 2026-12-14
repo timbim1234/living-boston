@@ -81,7 +81,8 @@ def merge(d, rows):
 
 
 if __name__ == '__main__':
-    path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'static', 'stats', 'buurten.json')
+    from geo import CITY_DIR
+    path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(CITY_DIR, 'static', 'stats', 'buurten.json')
     d = json.load(open(path, encoding='utf8'))
     # the municipalities' codes from the neighbourhoods' codes: BU + gemeentecode (4) + wijk (2) + buurt (2)
     munis = sorted({'GM' + z[0][2:6] for z in d['zones']})

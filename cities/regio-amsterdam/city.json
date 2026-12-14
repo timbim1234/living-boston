@@ -1,15 +1,15 @@
 {
   "v": 1,
-  "id": "aalsmeer",
-  "name": "Aalsmeer",
-  "title": "Living Aalsmeer",
+  "id": "regio-amsterdam",
+  "name": "Regio Amsterdam",
+  "title": "Living Regio Amsterdam",
   "region": "Aalsmeer, Amstelveen en Amsterdam",
   "description": "Aalsmeer, Amstelveen en Amsterdam in miniatuur, op de echte gegevens van nu: de bussen en de tram, de vliegtuigen boven Schiphol en het weer boven de Westeinderplassen en de stad.",
   "tz": "Europe/Amsterdam",
-  "units": "metric",
+  "units": "metric", "locale": "nl-NL", "overview": { "label": "Alle steden", "url": "/steden" },
   "center": { "lat": 52.262, "lon": 4.762 },
-  "bounds": { "south": 52.1991, "west": 4.6593, "north": 52.405, "east": 4.99 },
-  "sea": [52.19, 4.65, 52.42, 5.0],
+  "bounds": { "south": 52.1991, "west": 4.6593, "north": 52.435, "east": 4.99 },
+  "sea": [52.19, 4.65, 52.44, 5.0],
   "air": { "lat": 52.31, "lon": 4.76, "nm": 40 },
   "airport": {
     "icao": "EHAM",
@@ -48,7 +48,9 @@
     ["Zuidas", { "x": 7558, "z": -8523, "dist": 1600, "az": 200, "tilt": 32 }],
     ["Vondelpark en Museumplein", { "x": 7700, "z": -10640, "dist": 1800, "az": 20, "tilt": 36 }],
     ["Dam en Centraal Station", { "x": 9150, "z": -12650, "dist": 1600, "az": 20, "tilt": 36 }],
-    ["Het hele kader", { "x": 4281, "z": -4451, "dist": 26000, "az": 0, "tilt": 50 }]
+    ["NDSM-werf", { "x": 8849, "z": -15489, "dist": 1400, "az": 200, "tilt": 34 }],
+    ["Amsterdam-Noord", { "x": 10924, "z": -14910, "dist": 3200, "az": 20, "tilt": 34 }],
+    ["Het hele kader", { "x": 4278, "z": -6126, "dist": 29000, "az": 0, "tilt": 50 }]
   ],
   "labels": {
     "water": [
@@ -66,6 +68,10 @@
       "Kaart: OpenStreetMap-bijdragers, Overture Maps en open hoogtedata. ",
       ["Gebouwen: 3DBAG (TU Delft, 3DGI), CC BY 4.0", "https://3dbag.nl/"],
       ". ",
+      ["Bomen: AHN (Rijkswaterstaat, waterschappen), CC0", "https://www.ahn.nl/"],
+      ". ",
+      ["Ondergrond: BGT (Kadaster), CC BY 4.0", "https://www.kadaster.nl/zakelijk/registraties/basisregistraties/bgt"],
+      ". ",
       ["OV: OVapi en NDOV Loket", "https://gtfs.ovapi.nl/"],
       ". Kaartlagen: ",
       ["CBS Kerncijfers wijken en buurten", "https://www.cbs.nl/nl-nl/reeksen/kerncijfers-wijken-en-buurten-2004-2025"],
@@ -75,6 +81,8 @@
       ["energielabels uit EP-Online (RVO)", "https://www.ep-online.nl/"],
       ", ",
       ["Klimaateffectatlas", "https://www.klimaateffectatlas.nl/"],
+      ", ",
+      ["PBL: RUDIFUN en Gebiedstegels", "https://www.pbl.nl/"],
       ". De kaartlaag volgt ",
       ["Living Eindhoven", "https://github.com/jdungen/living-eindhoven"],
       " (MIT)."

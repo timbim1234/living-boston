@@ -11,23 +11,26 @@ import { h, svg } from './dom.ts';
  * neighbourhood clicked on beside it. The neighbourhood layer follows Living Eindhoven's (github.com/jdungen/living-eindhoven,
  * MIT); a city without any of these files gets no button.
  */
-interface Ind { id: string; label: string; unit: string; group: string; digits: number; src?: string; note?: string }
+interface Ind { id: string; label: string; unit: string; group: string; digits: number; src?: string; note?: string; /** a kind rather than a number: the values index these [name, colour, group] */ classes?: [string, string, string][] }
 interface Data { source: string; box: number[]; w: number; h: number; cell: number; years: number[]; zones: [string, string, string, number, number, string][]; ind: Ind[]; v: Record<string, (number | null)[][]> }
 interface Kea { source: string; box: [number, number, number, number]; maps: { id: string; label: string; group: string; note: string; legend: [string, string][] }[] }
 type Host = { canvas: HTMLCanvasElement; pick: (x: number, y: number) => { x: number; z: number } | null; plain: (on: boolean) => void; fly: (x: number, z: number) => void; labels: (on: boolean) => Promise<string[] | null> };
 
 /** Chapters and their colours, from the CityMaker data palette (pale, strong). A group not named here takes the next free one. */
 const CHAPTERS: [RegExp, string, string, string][] = [
+  [/^karakter$/i, 'Karakter', '#CFCFEF', '#9898F2'],
+  [/^ruimte$/i, 'Ruimte', '#B9E1C9', '#51D686'],
   [/^(bevolking|leeftijd|huishoudens)$/i, 'Mensen', '#E9CFEF', '#DF7AF6'],
-  [/^(inkomen|economie)$/i, 'Inkomen en werk', '#CFCFEF', '#9898F2'],
+  [/^(inkomen|economie)$/i, 'Inkomen en werk', '#E8B7AE', '#F07D68'],
   [/^wonen$/i, 'Wonen', '#F2E4A7', '#F2D245'],
   [/^(energie|energielabels)$/i, 'Duurzaamheid', '#EBC9A8', '#EFA35A'],
   [/gezond|leefstijl|zorg/i, 'Gezondheid', '#A9D6D2', '#58D4C9'],
   [/^(hitte|water|bodem|klimaat)$/i, 'Klimaat', '#95D1F8', '#38A7F0'],
 ];
-const SPARE: [string, string][] = [['#B9E1C9', '#51D686'], ['#E8B7AE', '#F07D68'], ['#CBE8FB', '#38A7F0']];
+const SPARE: [string, string][] = [['#CBE8FB', '#38A7F0'], ['#F2F5F9', '#8F8F96']];
 const LABEL_COL = ['#1a8045', '#24944f', '#30a95c', '#4abd6b', '#6bcc80', '#a8d661', '#f2d245', '#efa35a', '#f07d68', '#d84e42', '#b32e2e'];
 const ICON = 'M4 20V10M10 20V4M16 20v-8M22 20H2', CHEV = 'M6 9l6 6 6-6';
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const mixHex = (a: string, b: string, t: number) => { const p = rgb(a), q = rgb(b); return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
 function ramp(stops: string[], t: number) { const x = Math.min(0.9999, Math.max(0, t)) * (stops.length - 1), i = Math.floor(x), a = rgb(stops[i]), b = rgb(stops[i + 1]), f = x - i; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; }
@@ -61,7 +64,8 @@ export async function initStats(host: Host) {
   if (classes) chapterOf('Energielabels').items.push({ key: 'label', label: 'Energielabel per gebouw', kind: 'label' });
   for (const i of d?.ind ?? []) chapterOf(i.group).items.push({ key: 'z:' + i.id, label: i.label, kind: 'zone', ind: i });
   for (const m of kea?.maps ?? []) chapterOf(m.group).items.push({ key: 'k:' + m.id, label: m.label, kind: 'kea', map: m });
-  const ORDER = ['Mensen', 'Inkomen en werk', 'Wonen', 'Duurzaamheid', 'Gezondheid', 'Klimaat'];
+  // the Kaartenbak's order: what a place is, its space, then its people, and last what it faces
+  const ORDER = ['Karakter', 'Ruimte', 'Wonen', 'Mensen', 'Inkomen en werk', 'Gezondheid', 'Duurzaamheid', 'Klimaat'];
   chapters.sort((a, b) => (ORDER.indexOf(a.name) + 1 || 99) - (ORDER.indexOf(b.name) + 1 || 99));
   const items = chapters.flatMap((c) => c.items), chOf = (key: string) => chapters.find((c) => c.items.some((i) => i.key === key))!;
 
@@ -72,11 +76,14 @@ export async function initStats(host: Host) {
   const keaTex = new Map<string, THREE.Texture>(), loader = new THREE.TextureLoader();
 
   const st = { on: false, key: '', year: d ? d.years[d.years.length - 1] : 0, mode: 'value' as 'value' | 'change', from: d ? d.years[0] : 0, lo: 0, hi: 1, sel: -1, open: new Set<string>() };
-  const first = items.find((i) => i.key === 'z:inkomen') ?? items.find((i) => i.kind === 'zone') ?? items[0]; st.key = first.key; st.open.add(chOf(first.key).name);
+  const first = items.find((i) => i.key === 'z:wijktype') ?? items.find((i) => i.key === 'z:inkomen') ?? items.find((i) => i.kind === 'zone') ?? items[0]; st.key = first.key; st.open.add(chOf(first.key).name);
   const cur = () => items.find((i) => i.key === st.key)!;
   const SUM = new Set(['inwoners', 'bedrijven']);
   let val: (number | null)[] = [], lo = 0, hi = 1, dom: [number, number] = [0, 1], oneWay = false;
   const digits = () => cur().ind?.digits ?? 0;
+  const kinds = () => cur().ind?.classes;
+  /** a value as the panel says it: a kind by its name, a number with its unit */
+  const say = (v: number | null, ind = cur().ind) => v == null ? 'geen cijfer' : ind?.classes ? cap(ind.classes[v]?.[0] ?? '') : `${fmt(v, st.mode === 'change', ind?.digits)} ${st.mode === 'change' ? '%' : ind?.unit ?? ''}`.trim();
   const fmt = (v: number | null, signed = false, dg = digits()) => v == null ? 'geen cijfer' : (signed && v > 0 ? '+' : '') + v.toLocaleString('nl-NL', { minimumFractionDigits: 0, maximumFractionDigits: st.mode === 'change' ? 1 : dg });
   const stops = () => { const ch = chOf(st.key); return st.mode === 'change' && !oneWay ? DIV : ['#F7F8FB', ch.c, ch.s, mixHex(ch.s, '#484450', 0.45)]; };
   const haveYears = (id: string) => { if (!d) return []; const cover = d.years.map((_, k) => d!.v[id][k].filter((v) => v != null).length), best = Math.max(...cover); return d.years.filter((_, k) => cover[k] > 0 && cover[k] >= best * 0.6); };
@@ -85,6 +92,7 @@ export async function initStats(host: Host) {
   function compute() {
     const i = cur(); if (i.kind !== 'zone' || !d) return;
     const yi = d.years.indexOf(st.year), a = d.v[i.ind!.id][yi];
+    if (i.ind!.classes) { val = a.slice(); lo = 0; hi = Math.max(1, i.ind!.classes.length - 1); dom = [lo, hi]; return; }
     if (st.mode === 'value') val = a.slice();
     else { const b = d.v[i.ind!.id][d.years.indexOf(st.from)]; val = a.map((v, k) => v == null || b[k] == null || !b[k] ? null : Math.round(1000 * (v - b[k]!) / Math.abs(b[k]!)) / 10); }
     const s = (val.filter((v) => v != null) as number[]).sort((p, q) => p - q);
@@ -99,6 +107,7 @@ export async function initStats(host: Host) {
     for (let z = 0; z < N; z++) {
       const v = val[z], o = (z + 1) * 4;
       if (v == null) { col.set([200, 204, 212, 120], o); continue; }
+      const kc = kinds(); if (kc) { const c = rgb(kc[v]?.[1] ?? '#D3DAE4'); col.set([c[0], c[1], c[2], 235], o); continue; }
       if (v < fl - 1e-9 || v > fh + 1e-9) { col.set([214, 218, 226, 150], o); continue; }
       const c = ramp(sp, (v - lo) / (hi - lo)); col.set([c[0], c[1], c[2], 235], o);
     }
@@ -155,7 +164,14 @@ export async function initStats(host: Host) {
 
   function renderLegend() {
     const i = cur(), ch = chOf(st.key); const parts: (Node | null)[] = [];
-    if (i.kind === 'zone' && d) {
+    if (i.kind === 'zone' && d && i.ind!.classes) {
+      // a kind: the kinds in the frame with how many neighbourhoods each, the chosen one marked
+      const n = new Array(i.ind!.classes.length).fill(0); for (const v of val) if (v != null) n[v]++;
+      const sv = st.sel >= 0 ? val[st.sel] : null;
+      parts.push(h('div', { class: 'lh' }, h('b', {}, i.label), h('span', {}, 'per buurt')),
+        h('ul', { class: 'keys' }, i.ind!.classes.map(([name, c], k) => h('li', { class: k === sv ? 'on' : '' }, h('i', { style: `background:${c}` }), cap(name), h('span', { class: 'n' }, String(n[k]))))),
+        h('small', {}, (i.ind!.src ?? d.source) + (i.ind!.note ? '. ' + i.ind!.note : '')));
+    } else if (i.kind === 'zone' && d) {
       const unit = st.mode === 'change' ? '%' : i.ind!.unit, sp = stops(), B = 18, bins = new Array(B).fill(0), sv = st.sel >= 0 ? val[st.sel] : null;
       for (const v of val) if (v != null) bins[Math.min(B - 1, Math.max(0, Math.floor(((v - lo) / (hi - lo)) * B)))]++;
       const mx = Math.max(1, ...bins), at = sv == null ? null : Math.min(1, Math.max(0, (sv - lo) / (hi - lo)));
@@ -187,17 +203,17 @@ export async function initStats(host: Host) {
     const z = st.sel, zn = d.zones[z], last = (id: string) => (d!.v[id] ? latest(id)[z] ?? null : null);
     const big = ([['inwoners', 'inwoners', 0], ['woz', 'WOZ × € 1.000', 0], ['label_a', '% label A of beter', 0]] as [string, string, number][]).filter(([id]) => d!.v[id]);
     const rows = chapters.filter((c) => c.items.some((x) => x.kind === 'zone')).map((ch) => {
-      const pref = ['p65', 'hh_kinderen', 'inkomen', 'koop', 'label_a', 'zon'], it = ch.items.find((x) => x.kind === 'zone' && pref.includes(x.ind!.id)) ?? ch.items.find((x) => x.kind === 'zone')!;
-      const id = it.ind!.id, v = last(id), r = rank(latest(id), v);
+      const pref = ['wijktype', 'fsi', 'p65', 'hh_kinderen', 'inkomen', 'koop', 'label_a', 'zon'], it = ch.items.find((x) => x.kind === 'zone' && pref.includes(x.ind!.id)) ?? ch.items.find((x) => x.kind === 'zone')!;
+      const id = it.ind!.id, v = last(id), r = it.ind!.classes ? null : rank(latest(id), v);
       return h('button', { class: 'row' + (st.key === it.key ? ' on' : ''), style: `--c:${ch.c};--s:${ch.s}`, title: it.label, onclick: () => choose(it.key) },
-        h('span', { class: 'rn' }, ch.name), h('span', { class: 'trk' }, r != null ? h('i', { style: `left:${r * 100}%` }) : null), h('span', { class: 'rv' }, v == null ? '–' : `${fmt(v, false, it.ind!.digits)} ${it.ind!.unit === '%' ? '%' : ''}`.trim()));
+        h('span', { class: 'rn' }, ch.name), h('span', { class: 'trk' }, r != null ? h('i', { style: `left:${r * 100}%` }) : null), h('span', { class: 'rv' }, v == null ? '–' : it.ind!.classes ? cap(it.ind!.classes[v]?.[0] ?? '') : `${fmt(v, false, it.ind!.digits)} ${it.ind!.unit === '%' ? '%' : ''}`.trim()));
     });
     const i = cur(), sv = val[z];
     card.replaceChildren(
       h('div', { class: 'sh' }, h('div', {}, h('h2', {}, zn[1]), h('p', {}, [zn[5], zn[2], zn[0]].filter(Boolean).join(' · '))), h('button', { class: 'x', 'aria-label': 'Sluiten', onclick: () => { st.sel = -1; update(); } }, '×')),
       ...(big.length ? [h('div', { class: 'big' }, big.map(([id, l, dg]) => h('div', {}, h('b', {}, fmt(last(id), false, dg)), h('span', {}, l))))] : []),
       h('div', { class: 'rows' }, rows),
-      h('div', { class: 'now', style: `--s:${chOf(st.key).s}` }, h('span', {}, i.label), h('b', {}, `${fmt(sv, st.mode === 'change')} ${sv == null ? '' : st.mode === 'change' ? '%' : i.ind!.unit}`), spark(i.ind!.id, z)),
+      h('div', { class: 'now', style: `--s:${chOf(st.key).s}` }, h('span', {}, i.label), h('b', {}, say(sv)), i.ind!.classes ? null : spark(i.ind!.id, z)),
       h('button', { class: 'go', onclick: () => host.fly(zn[3], -zn[4]) }, 'Vlieg naar de buurt'));
     card.hidden = false;
   }
@@ -232,7 +248,7 @@ export async function initStats(host: Host) {
   let pend = false, mx = 0, my = 0;
   host.canvas.addEventListener('pointermove', (e) => {
     mx = e.clientX; my = e.clientY; if (!st.on || cur().kind !== 'zone' || pend || e.buttons) { if (e.buttons) tip.hidden = true; return; } pend = true;
-    requestAnimationFrame(() => { pend = false; const z = zoneAt(mx, my); if (z < 0) { tip.hidden = true; return; } const i = cur(); tip.replaceChildren(h('b', {}, d!.zones[z][1]), h('span', { style: `--s:${chOf(st.key).s}` }, `${i.label}: ${fmt(val[z], st.mode === 'change')} ${val[z] == null ? '' : st.mode === 'change' ? '%' : i.ind!.unit}`)); tip.style.left = mx + 14 + 'px'; tip.style.top = my + 14 + 'px'; tip.hidden = false; });
+    requestAnimationFrame(() => { pend = false; const z = zoneAt(mx, my); if (z < 0) { tip.hidden = true; return; } const i = cur(); tip.replaceChildren(h('b', {}, d!.zones[z][1]), h('span', { style: `--s:${chOf(st.key).s}` }, `${i.label}: ${say(val[z])}`)); tip.style.left = mx + 14 + 'px'; tip.style.top = my + 14 + 'px'; tip.hidden = false; });
   });
   host.canvas.addEventListener('pointerleave', () => { tip.hidden = true; });
   addEventListener('keydown', (e) => { if ((e.target as HTMLElement).closest('input,textarea,select') || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key.toLowerCase() === 'k') toggle(!st.on); });

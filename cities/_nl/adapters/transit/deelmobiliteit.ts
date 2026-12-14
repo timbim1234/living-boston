@@ -1,4 +1,4 @@
-// After Living Eindhoven (github.com/jdungen/living-eindhoven), MIT License: the copyright notice is in cities/aalsmeer/README.md.
+// After Living Eindhoven (github.com/jdungen/living-eindhoven), MIT License: the copyright notice is in cities/_nl/README.md.
 import { defineAdapter, ts } from '../../../../server/src/core/adapter.ts';
 import { inBounds, type Entity } from '../../../../shared/model.ts';
 

@@ -1,0 +1,68 @@
+{
+  "v": 1,
+  "id": "zwolle",
+  "name": "Zwolle",
+  "title": "Living Zwolle",
+  "region": "Zwolle en Hattem",
+  "description": "Zwolle in miniatuur, op de echte gegevens van nu: de bussen en treinen, de vliegtuigen erboven en het weer boven de IJssel en de binnenstad.",
+  "tz": "Europe/Amsterdam",
+  "units": "metric", "locale": "nl-NL", "overview": { "label": "Alle steden", "url": "/steden" },
+  "center": { "lat": 52.5125, "lon": 6.0944 },
+  "bounds": { "south": 52.4226, "west": 5.9468, "north": 52.6024, "east": 6.242 },
+  "air": { "lat": 52.5125, "lon": 6.0944, "nm": 30 },
+  "transit": [],
+  "view": {
+    "open": { "x": -150, "z": 300, "dist": 3600, "az": 20, "tilt": 30 },
+    "openPhone": { "x": -150, "z": 300, "dist": 4800, "az": 20, "tilt": 32 }
+  },
+  "places": [
+    ["Binnenstad", { "x": -115, "z": 100, "dist": 1600, "az": 20, "tilt": 36 }],
+    ["Grote Markt en Grote Kerk", { "x": -115, "z": 33, "dist": 800, "az": 20, "tilt": 38 }],
+    ["Peperbus", { "x": -319, "z": 33, "dist": 700, "az": 200, "tilt": 38 }],
+    ["Sassenpoort", { "x": 75, "z": 278, "dist": 600, "az": 20, "tilt": 38 }],
+    ["Museum de Fundatie", { "x": -197, "z": 256, "dist": 600, "az": 20, "tilt": 38 }],
+    ["Station Zwolle", { "x": -217, "z": 835, "dist": 1000, "az": 20, "tilt": 36 }],
+    ["Isala", { "x": 2030, "z": 11, "dist": 1200, "az": 20, "tilt": 36 }],
+    ["Stadshagen", { "x": -2444, "z": -2270, "dist": 2400, "az": 20, "tilt": 36 }],
+    ["Westenholte", { "x": -3062, "z": -1124, "dist": 1800, "az": 20, "tilt": 36 }],
+    ["Katerveer en de IJssel", { "x": -2417, "z": 1313, "dist": 2000, "az": 20, "tilt": 34 }],
+    ["Hattem", { "x": -2607, "z": 3917, "dist": 1800, "az": 20, "tilt": 36 }],
+    ["Hessenpoort", { "x": 5431, "z": -2938, "dist": 2400, "az": 20, "tilt": 34 }],
+    ["Het hele kader", { "x": 0, "z": 0, "dist": 24000, "az": 0, "tilt": 50 }]
+  ],
+  "labels": {
+    "water": [
+      ["IJssel", -1657, 2504, 14],
+      ["Zwarte Water", -978, -1947, 12]
+    ]
+  },
+  "text": {
+    "picture": "Zwolle en Hattem",
+    "searchHint": "Zoek een straat, buurt of plek",
+    "credits": [
+      "Kaart: OpenStreetMap-bijdragers, Overture Maps en open hoogtedata. ",
+      ["Gebouwen: 3DBAG (TU Delft, 3DGI), CC BY 4.0", "https://3dbag.nl/"],
+      ". ",
+      ["Bomen: AHN (Rijkswaterstaat, waterschappen), CC0", "https://www.ahn.nl/"],
+      ". ",
+      ["Ondergrond: BGT (Kadaster), CC BY 4.0", "https://www.kadaster.nl/zakelijk/registraties/basisregistraties/bgt"],
+      ". ",
+      ["OV: OVapi en NDOV Loket", "https://gtfs.ovapi.nl/"],
+      ". Kaartlagen: ",
+      ["CBS Kerncijfers wijken en buurten", "https://www.cbs.nl/nl-nl/reeksen/kerncijfers-wijken-en-buurten-2004-2025"],
+      " en ",
+      ["RIVM Gezondheidsmonitor", "https://www.rivm.nl/gezondheidsmonitors"],
+      " (CC BY 4.0), ",
+      ["energielabels uit EP-Online (RVO)", "https://www.ep-online.nl/"],
+      ", ",
+      ["Klimaateffectatlas", "https://www.klimaateffectatlas.nl/"],
+      ", ",
+      ["PBL: RUDIFUN en Gebiedstegels", "https://www.pbl.nl/"],
+      ". De kaartlaag volgt ",
+      ["Living Eindhoven", "https://github.com/jdungen/living-eindhoven"],
+      " (MIT)."
+    ],
+    "standing": "Een experiment van CityMaker Citylabs. Niet verbonden aan of goedgekeurd door de gemeenten Zwolle of Hattem of een databron. Niet bedoeld voor navigatie, veiligheid of reisbeslissingen."
+  },
+  "by": { "name": "CityMaker Citylabs", "url": "https://citymaker.nl" }
+}

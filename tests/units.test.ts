@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { check, CITY } from '../shared/city.ts';
 
 // shared/units.ts reads the city's "units" once, when it loads; each style is loaded fresh with that setting.
-async function units(style?: 'us' | 'metric') {
+async function units(style?: 'us' | 'metric', locale?: string) {
   vi.resetModules();
-  vi.doMock('../shared/city.ts', async (orig) => { const m = await orig<typeof import('../shared/city.ts')>(); return { ...m, CITY: { ...m.CITY, units: style } }; });
+  vi.doMock('../shared/city.ts', async (orig) => { const m = await orig<typeof import('../shared/city.ts')>(); return { ...m, CITY: { ...m.CITY, units: style, locale } }; });
   return import('../shared/units.ts');
 }
 const at = (u: Awaited<ReturnType<typeof units>>, t: number) => ({
@@ -14,6 +14,13 @@ const at = (u: Awaited<ReturnType<typeof units>>, t: number) => ({
 
 describe('units', () => {
   afterEach(() => { vi.doUnmock('../shared/city.ts'); vi.resetModules(); });
+  it('writes dates and numbers in the city locale when it sets one', async () => {
+    const u = await units('metric', 'nl-NL');
+    expect(u.altitude(1234)).toBe('1.230 m');
+    expect(at(u, Date.UTC(2026, 11, 10, 18, 31))).toEqual({ time: '18:31', date: 'donderdag 10 december' });
+    expect(() => check({ ...CITY, locale: 'nl-NL' }, CITY.id)).not.toThrow();
+    expect(() => check({ ...CITY, locale: 'Dutch' }, CITY.id)).toThrow(/locale/);
+  });
   it('accepts "us" and "metric" only', () => {
     expect(() => check({ ...CITY, units: 'metric' }, CITY.id)).not.toThrow();
     expect(() => check({ ...CITY, units: 'imperial' }, CITY.id)).toThrow(/units/);

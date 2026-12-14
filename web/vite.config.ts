@@ -4,7 +4,7 @@ import { join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CITY, ENGINE } from '../shared/city.ts';
 const root = fileURLToPath(new URL('.', import.meta.url)), repo = join(root, '..');
-const cityDir = join(repo, 'cities', CITY.id), cityStatic = join(cityDir, 'static'), theme = join(cityDir, 'theme.css'), out = join(root, '../dist');
+const cityDir = join(repo, 'cities', CITY.id), cityStatic = join(cityDir, 'static'), theme = join(cityDir, 'theme.css'), words = join(cityDir, 'locale.ts'), out = join(root, '../dist');
 const tiles = join(process.env.TILES_DIR ? resolve(repo, process.env.TILES_DIR) : join(root, 'public'), 'city');
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 // a plain horizon for a city that has not drawn its own skyline for the loading screen
@@ -16,8 +16,9 @@ const city: Plugin = {
   name: 'city',
   config: () => ({ define: { __CITY__: JSON.stringify(CITY) } }),
   // the city's own look: cities/<id>/theme.css, loaded after the engine's stylesheet, or nothing
-  resolveId: (id) => (id === 'virtual:city-theme' ? (existsSync(theme) ? theme : '\0city-theme.css') : null),
-  load: (id) => (id === '\0city-theme.css' ? '' : null),
+  // and its own words: cities/<id>/locale.ts, a Locale (web/src/ui/i18n.ts) that puts the interface in another language, or English
+  resolveId: (id) => (id === 'virtual:city-theme' ? (existsSync(theme) ? theme : '\0city-theme.css') : id === 'virtual:city-locale' ? (existsSync(words) ? words : '\0city-locale.ts') : null),
+  load: (id) => (id === '\0city-theme.css' ? '' : id === '\0city-locale.ts' ? 'export default null;' : null),
   transformIndexHtml(html) {
     const boot = existsSync(join(cityDir, 'boot.svg')) ? readFileSync(join(cityDir, 'boot.svg'), 'utf8').trim() : BOOT;
     // what search engines and link previews read: the site and who made it, as schema.org data (%PUBLIC_URL% is filled in by the server)
@@ -50,6 +51,8 @@ export default defineConfig({
   root,
   publicDir: join(root, 'static'),
   build: { outDir: out, emptyOutDir: true, target: 'es2022', chunkSizeWarningLimit: 1200 },
-  server: { port: 5173, host: true, proxy: { '/api': 'http://localhost:8787' } },
+  // WEB_PORT and PORT let several cities run side by side (cities/_nl/portaal starts them so); each keeps its own dependency cache
+  cacheDir: join(repo, 'node_modules', '.vite', CITY.id),
+  server: { port: +(process.env.WEB_PORT ?? 5173), strictPort: !!process.env.WEB_PORT, host: true, proxy: { '/api': `http://localhost:${process.env.PORT ?? 8787}` } },
   plugins: [city],
 });

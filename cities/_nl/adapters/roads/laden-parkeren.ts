@@ -1,5 +1,8 @@
-// After Living Eindhoven (github.com/jdungen/living-eindhoven), MIT License: the copyright notice is in cities/aalsmeer/README.md.
+// After Living Eindhoven (github.com/jdungen/living-eindhoven), MIT License: the copyright notice is in cities/_nl/README.md.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { defineAdapter, plain, ts, type AdapterContext } from '../../../../server/src/core/adapter.ts';
+import { CITY_DIR } from '../../../../server/src/core/load.ts';
 import { BOUNDS, inBounds, type Entity } from '../../../../shared/model.ts';
 import { readings } from '../../../../server/src/adapters/env/_readings.ts';
 
@@ -114,9 +117,15 @@ const GARAGE = /\b(?:parkeergarage|garage|parkeerterrein|carpool|p\d)\b|\bp\+r\b
 const STREET = /straatparkeren|vergunninghouderszone|^rest\b|taxi|abonnement/i;
 const displayPoint = (p: any) => p?.coordinatesType === 'WGS84' ? coordinate(p.latitude, p.longitude) : undefined;
 
-/** Garages in the index that may lie in the frame: with a point inside it, or (without a point) named after a place in it. */
+/** The municipalities in the frame, as the data layer names them (cities/<CITY>/static/stats/buurten.json, made by cbs.py). */
+const MUNICIPALITIES = (() => {
+  try { return [...new Set((JSON.parse(readFileSync(join(CITY_DIR, 'static/stats/buurten.json'), 'utf8')).zones as any[]).map((z) => String(z[2])).filter(Boolean))]; } catch { return []; }
+})();
+const PLACE = MUNICIPALITIES.length ? new RegExp(`\\((?:${MUNICIPALITIES.map((m) => m.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\)$`, 'i') : /^$/;
+
+/** Garages in the index that may lie in the frame: with a point inside it, or (without a point) named after a municipality in it. */
 export function parkingCandidates(facilities: any[]): any[] {
-  const by = new Map<string, any>(), PLACE = /\((?:Amsterdam|Amstelveen|Aalsmeer|Haarlemmermeer|Uithoorn|Ouder-Amstel|Diemen|Schiphol)\)$/i;
+  const by = new Map<string, any>();
   for (const p of facilities) {
     if (typeof p?.identifier !== 'string' || !RDW_ID.test(p.identifier) || typeof p.name !== 'string' || !p.name.trim() || STREET.test(p.name)) continue;
     if (!displayPoint(p.locationForDisplay) && !(PLACE.test(p.name) && GARAGE.test(p.name))) continue;

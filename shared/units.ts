@@ -2,11 +2,11 @@ import { CITY } from './city.ts';
 /**
  * How numbers and times are written for this city. "us" (the default) is °F, mph, feet, knots and a 12-hour clock with
  * the month first; "metric" is °C, km/h, metres and a 24-hour clock with the day first ("Thursday 10 December, 10:31"),
- * the way it is done in the Netherlands and most of Europe. The language stays English.
+ * the way it is done in the Netherlands and most of Europe. The language stays English unless the city sets "locale".
  */
 export const METRIC = CITY.units === 'metric';
 /** the locale used for dates, times and digit grouping */
-export const LOCALE = METRIC ? 'en-GB' : 'en-US';
+export const LOCALE = CITY.locale ?? (METRIC ? 'en-GB' : 'en-US');
 /** hour and minute as this city writes them: "10:31" or "10:31 AM" */
 export const HM: Intl.DateTimeFormatOptions = METRIC ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } : { hour: 'numeric', minute: '2-digit' };
 const r = Math.round;
