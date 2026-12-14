@@ -5,6 +5,7 @@ import { buildingMaterial, depthMaterial } from './buildings.ts';
 import { waterMaterial, shore } from './water.ts';
 import { decodeHeight, type Sections } from './codec.ts';
 import { lampMaterial, treeDepth, treeGeometry, treeMaterial, treeUniforms } from './trees.ts';
+import { TRAFFIC_REACH, trafficGeometry, trafficMaterial } from './traffic.ts';
 
 export interface CityMeta {
   lat0: number; lon0: number; tile: number; cell: number; gx0: number; gn0: number; gw: number; gh: number; built: string; v?: string;
@@ -33,7 +34,7 @@ export class City {
   private have: Record<string, Set<string>> = {};
   private tiles = new Map<string, Tile>();
   private queue: Tile[] = []; private inflight = 0; private ready: (() => void)[] = [];
-  private mats = { base: groundMaterial('base'), overlay: groundMaterial('overlay'), structure: groundMaterial('structure'), far: groundMaterial('far'), farov: groundMaterial('faroverlay'), bld: buildingMaterial(false), bldFar: buildingMaterial(true), water: waterMaterial('inland'), waterFar: waterMaterial('far'), sea: waterMaterial('sea') };
+  private mats = { base: groundMaterial('base'), overlay: groundMaterial('overlay'), structure: groundMaterial('structure'), far: groundMaterial('far'), farov: groundMaterial('faroverlay'), bld: buildingMaterial(false), bldFar: buildingMaterial(true), water: waterMaterial('inland'), waterFar: waterMaterial('far'), sea: waterMaterial('sea'), traffic: trafficMaterial() };
   private treeGeo = [treeGeometry(1), treeGeometry(0)];
   quality = 1; showTrees = true; frame = 0; /** counts tiles built, so dependants know the city changed */ built = 0; sea!: THREE.Mesh; loadedOnce = false; pending = 0;
   casters: THREE.Object3D[] = []; /** street lamps, for the water to reflect */ lights: THREE.Object3D[] = [];
@@ -87,13 +88,19 @@ export class City {
       if (s.wp) { add(new THREE.Mesh(geom(s.wp, s.wa, s.wi, R), this.mats.water), 4); (t as any).wet = Math.abs(this.height(t.cx, t.cz) - 2) < 6; }
       if (s.op) add(new THREE.Mesh(geom(s.op, s.oa, s.oi, R), this.mats.overlay), 1);
       if (s.sp) add(new THREE.Mesh(geom(s.sp, s.sa, s.si, R + 500), this.mats.structure), 6, true);
+      // the street cars on its roads and bridges, read from the same vertices before the GPU takes them
+      for (const [p, a] of [[s.op, s.oa], [s.sp, s.sa]]) {
+        const g = p && trafficGeometry(p, a); if (!g) continue;
+        const o = new THREE.Mesh(g, this.mats.traffic); o.position.set(t.cx, 0, t.cz); o.renderOrder = 7; o.matrixAutoUpdate = false; o.updateMatrix(); o.visible = false; o.userData.traffic = true;
+        this.group.add(o); t.objs.push(o); o.updateMatrixWorld(true);
+      }
     } else if (t.kind === 'f') {
       if (s.bp) { const o = new THREE.Mesh(geom(s.bp, s.ba, s.bi, R), this.mats.far); masked(o, 'gmask'); add(o, 0); }
       if (s.wp) { const o = new THREE.Mesh(geom(s.wp, s.wa, s.wi, R), this.mats.waterFar); masked(o, 'gmask'); add(o, 4); }
       if (s.op) { const o = new THREE.Mesh(geom(s.op, s.oa, s.oi, R), this.mats.farov); masked(o, 'gmask'); add(o, 1); }
     } else if (t.kind === 'b' || t.kind === 'm') {
-      const o = new THREE.Mesh(geom(s.p, s.a, s.i, R + 200), this.mats.bld); add(o, 7, true); if (t.kind === 'b') { t.info = s.info.slice(); t.names = head.names; } (t as any).bmesh = o; (t as any).dated = false; if (this.yearOn) void this.dated(t);
-    } else if (t.kind === 'l') { const o = new THREE.Mesh(geom(s.p, s.a, s.i, R), this.mats.bldFar); masked(o, 'bmask'); add(o, 7, true); (t as any).bmesh = o; (t as any).dated = false; if (this.yearOn) void this.dated(t); }
+      const o = new THREE.Mesh(geom(s.p, s.a, s.i, R + 200), this.mats.bld); add(o, 7, true); if (t.kind === 'b') { t.info = s.info.slice(); t.names = head.names; } (t as any).bmesh = o; (t as any).dated = false; (t as any).labelled = false; if (this.yearOn || this.labelOn) void this.dated(t);
+    } else if (t.kind === 'l') { const o = new THREE.Mesh(geom(s.p, s.a, s.i, R), this.mats.bldFar); masked(o, 'bmask'); add(o, 7, true); (t as any).bmesh = o; (t as any).dated = false; (t as any).labelled = false; if (this.yearOn || this.labelOn) void this.dated(t); }
     else if (t.kind === 't') {
       if (s.t) {
         const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', this.treeGeo[0].getAttribute('position')); g.setAttribute('inst', once(new THREE.InstancedBufferAttribute(s.t, 4, true))); g.instanceCount = s.t.length / 4; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 20, 0), R);
@@ -144,7 +151,7 @@ export class City {
       sph.center.set(cx, 60, cz); sph.radius = 800; const vis = frustum.intersectsSphere(sph); sph.radius = 1500; const nearVis = vis || frustum.intersectsSphere(sph);
       if (!nearVis) continue;
       const pk = `${Math.floor(tx / 4)}_${Math.floor(ty / 4)}`, bit = 2 ** ((((ty % 4) + 4) % 4) * 4 + (((tx % 4) + 4) % 4)), pri = d + (vis ? 0 : 1e5);
-      if (d < NEAR_G) { const g = this.get('g', tx, ty); if (g) { this.want(g, pri); if (g.state === 2) { if (vis) { this.show(g, true); if ((g as any).wet) water = true; } gmask.set(pk, (gmask.get(pk) ?? 0) + bit); } else if (vis) miss++; } }
+      if (d < NEAR_G) { const g = this.get('g', tx, ty); if (g) { this.want(g, pri); if (g.state === 2) { if (vis) { this.show(g, true); if ((g as any).wet) water = true; if (d > TRAFFIC_REACH) for (const o of g.objs) if (o.userData.traffic) o.visible = false; } gmask.set(pk, (gmask.get(pk) ?? 0) + bit); } else if (vis) miss++; } }
       const full = d < FULL, b = full ? this.get('b', tx, ty) : null, m = this.get('m', tx, ty); this.want(b, pri + 50); let shown: Tile | null = null;
       if (b && b.state === 2) shown = b; else { this.want(m, pri + 20); if (m && m.state === 2) shown = m; else if (full === false) { const b2 = this.tiles.get(`b${tx}_${ty}`); if (b2?.state === 2) shown = b2; } if (vis && (full ? b : m && !shown)) miss++; }
       if (shown) { shown.used = this.frame; bmask.set(pk, (bmask.get(pk) ?? 0) + bit); for (const o of shown.objs) { o.visible = vis; this.casters.push(o); } }
@@ -183,13 +190,37 @@ export class City {
     if (y != null && !(await this.yearSpan())) return; U.uYear.value = y ?? 9999; if (y == null || this.yearOn) return;
     this.yearOn = true; for (const t of this.tiles.values()) if ((t as any).bmesh) void this.dated(t);
   }
+  // ---- buildings coloured by energy label. A city may bake label/meta.json and label/<kind>/<tx>_<ty>.bin beside its tiles, in
+  // the layout of the years, with the label (1 A++++ to 11 G, 0 none) in place of the year; it travels in the third byte of yr4.
+  private labelOn = false; private labelMeta: { v: string; classes: string[]; tiles: Record<string, string[]> } | null | undefined; private labelHas = new Set<string>();
+  /** The label classes this city can show, or null when it has none baked. */
+  async labelClasses(): Promise<string[] | null> {
+    if (this.labelMeta === undefined) { try { const r = await fetch('/city/label/meta.json', { priority: 'low' }); this.labelMeta = r.ok ? await r.json() : null; } catch { this.labelMeta = null; } for (const [k, l] of Object.entries(this.labelMeta?.tiles ?? {})) for (const key of l) this.labelHas.add(k + key); }
+    return this.labelMeta?.classes ?? null;
+  }
+  /** Colour the buildings by their energy label, or not. */
+  async showLabels(on: boolean) {
+    if (on && !(await this.labelClasses())) return; U.uLabelOn.value = on ? 1 : 0; if (!on || this.labelOn) return;
+    this.labelOn = true; for (const t of this.tiles.values()) if ((t as any).bmesh) void this.dated(t);
+  }
+  /** Fill a building mesh's yr4 with what is asked for and baked: the year (bytes 0 and 1) and the label (byte 2). */
   private async dated(t: Tile) {
-    const m = (t as any).bmesh as THREE.Mesh | undefined, key = `${t.tx}_${t.ty}`; if (!m || (t as any).dated || !this.yearHas.has(t.kind + key)) return; (t as any).dated = true;
+    const m = (t as any).bmesh as THREE.Mesh | undefined, key = `${t.tx}_${t.ty}`; if (!m) return;
+    const wantY = this.yearOn && !(t as any).dated && this.yearHas.has(t.kind + key), wantL = this.labelOn && !(t as any).labelled && this.labelHas.has(t.kind + key);
+    if (!wantY && !wantL) return; if (wantY) (t as any).dated = true; if (wantL) (t as any).labelled = true;
+    const n = m.geometry.getAttribute('pos4')?.count ?? 0, old = m.geometry.getAttribute('yr4') as THREE.BufferAttribute | undefined, a = old ? (old.array as Uint8Array) : new Uint8Array(n * 4);
+    const fill = async (url: string, put: (v: number, x: number) => void) => {
+      const r = await fetch(url); if (!r.ok) return; const runs = new Uint16Array(await r.arrayBuffer()); let v = 0;
+      for (let i = 0; i + 1 < runs.length && v < n; i += 2) { const x = runs[i + 1], end = Math.min(n, v + runs[i]); if (x) for (; v < end; v++) put(v, x); else v = end; }
+    };
     try {
-      const r = await fetch(`/city/years/${t.kind}/${key}.bin?v=${this.yearMeta!.v}`); if (!r.ok) return; const runs = new Uint16Array(await r.arrayBuffer()), n = m.geometry.getAttribute('pos4')?.count ?? 0, a = new Uint8Array(n * 4); let v = 0;
-      for (let i = 0; i + 1 < runs.length && v < n; i += 2) { const y = runs[i + 1], end = Math.min(n, v + runs[i]); if (y) for (; v < end; v++) { a[v * 4] = y & 255; a[v * 4 + 1] = y >> 8; } else v = end; }
-      if ((t as any).bmesh === m) m.geometry.setAttribute('yr4', once(new THREE.BufferAttribute(a, 4, true)));
-    } catch { (t as any).dated = false; }
+      await Promise.all([
+        wantY ? fill(`/city/years/${t.kind}/${key}.bin?v=${this.yearMeta!.v}`, (v, y) => { a[v * 4] = y & 255; a[v * 4 + 1] = y >> 8; }) : null,
+        wantL ? fill(`/city/label/${t.kind}/${key}.bin?v=${this.labelMeta!.v}`, (v, l) => { a[v * 4 + 2] = l; }) : null,
+      ]);
+      if ((t as any).bmesh !== m) return;
+      if (old) old.needsUpdate = true; else m.geometry.setAttribute('yr4', new THREE.BufferAttribute(a, 4, true)); // kept, not freed: a later layer fills another byte
+    } catch { if (wantY) (t as any).dated = false; if (wantL) (t as any).labelled = false; }
   }
   pick(ray: THREE.Ray): { id: string; name: string; x: number; z: number; base: number; top: number; box: [number, number, number, number]; point: THREE.Vector3 } | null {
     // A few models are whole complexes or bridges, with boxes hundreds of metres wide that a ray enters long before it

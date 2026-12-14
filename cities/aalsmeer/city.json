@@ -3,13 +3,13 @@
   "id": "aalsmeer",
   "name": "Aalsmeer",
   "title": "Living Aalsmeer",
-  "region": "Aalsmeer en de Westeinderplassen",
-  "description": "Aalsmeer in miniatuur, op de echte gegevens van nu: de bussen en de tram, de vliegtuigen op de Aalsmeerbaan en het weer boven de Westeinderplassen.",
+  "region": "Aalsmeer, Amstelveen en Amsterdam",
+  "description": "Aalsmeer, Amstelveen en Amsterdam in miniatuur, op de echte gegevens van nu: de bussen en de tram, de vliegtuigen boven Schiphol en het weer boven de Westeinderplassen en de stad.",
   "tz": "Europe/Amsterdam",
   "units": "metric",
   "center": { "lat": 52.262, "lon": 4.762 },
-  "bounds": { "south": 52.1991, "west": 4.6593, "north": 52.3249, "east": 4.8647 },
-  "sea": [52.2, 4.66, 52.33, 4.87],
+  "bounds": { "south": 52.1991, "west": 4.6593, "north": 52.405, "east": 4.99 },
+  "sea": [52.19, 4.65, 52.42, 5.0],
   "air": { "lat": 52.31, "lon": 4.76, "nm": 40 },
   "airport": {
     "icao": "EHAM",
@@ -42,22 +42,44 @@
     ["Kudelstaart", { "x": -840, "z": 3082, "dist": 2000, "az": 20, "tilt": 36 }],
     ["Oosteinde", { "x": 2567, "z": -1625, "dist": 2000, "az": 20, "tilt": 36 }],
     ["Aalsmeerbaan", { "x": 1140, "z": -4896, "dist": 3200, "az": 20, "tilt": 30 }],
-    ["Heel Aalsmeer", { "x": 0, "z": 0, "dist": 15400, "az": 0, "tilt": 50 }]
+    ["Heel Aalsmeer", { "x": 0, "z": 0, "dist": 15400, "az": 0, "tilt": 50 }],
+    ["Stadshart Amstelveen", { "x": 6623, "z": -4529, "dist": 1800, "az": 20, "tilt": 36 }],
+    ["Amsterdamse Bos", { "x": 4848, "z": -7455, "dist": 3000, "az": 20, "tilt": 34 }],
+    ["Zuidas", { "x": 7558, "z": -8523, "dist": 1600, "az": 200, "tilt": 32 }],
+    ["Vondelpark en Museumplein", { "x": 7700, "z": -10640, "dist": 1800, "az": 20, "tilt": 36 }],
+    ["Dam en Centraal Station", { "x": 9150, "z": -12650, "dist": 1600, "az": 20, "tilt": 36 }],
+    ["Het hele kader", { "x": 4281, "z": -4451, "dist": 26000, "az": 0, "tilt": 50 }]
   ],
   "labels": {
     "water": [
       ["Westeinderplassen", -2151, 1580, 14],
-      ["Schiphol", -137, -4785, 20]
+      ["Schiphol", -137, -4785, 20],
+      ["Nieuwe Meer", 2936, -8179, 14],
+      ["Het IJ", 8057, -13464, 14],
+      ["Amstel", 10037, -9124, 12]
     ]
   },
   "text": {
-    "picture": "Aalsmeer en de Westeinderplassen",
+    "picture": "Aalsmeer, Amstelveen en Amsterdam",
     "searchHint": "Zoek een straat, buurt of plek",
     "credits": [
       "Kaart: OpenStreetMap-bijdragers, Overture Maps en open hoogtedata. ",
-      ["OV: OVapi en NDOV Loket", "https://gtfs.ovapi.nl/"]
+      ["Gebouwen: 3DBAG (TU Delft, 3DGI), CC BY 4.0", "https://3dbag.nl/"],
+      ". ",
+      ["OV: OVapi en NDOV Loket", "https://gtfs.ovapi.nl/"],
+      ". Kaartlagen: ",
+      ["CBS Kerncijfers wijken en buurten", "https://www.cbs.nl/nl-nl/reeksen/kerncijfers-wijken-en-buurten-2004-2025"],
+      " en ",
+      ["RIVM Gezondheidsmonitor", "https://www.rivm.nl/gezondheidsmonitors"],
+      " (CC BY 4.0), ",
+      ["energielabels uit EP-Online (RVO)", "https://www.ep-online.nl/"],
+      ", ",
+      ["Klimaateffectatlas", "https://www.klimaateffectatlas.nl/"],
+      ". De kaartlaag volgt ",
+      ["Living Eindhoven", "https://github.com/jdungen/living-eindhoven"],
+      " (MIT)."
     ],
-    "standing": "Een experiment van CityMaker Citylabs. Niet verbonden aan of goedgekeurd door de gemeente Aalsmeer of een databron. Niet bedoeld voor navigatie, veiligheid of reisbeslissingen.",
+    "standing": "Een experiment van CityMaker Citylabs. Niet verbonden aan of goedgekeurd door de gemeenten Aalsmeer, Amstelveen of Amsterdam of een databron. Niet bedoeld voor navigatie, veiligheid of reisbeslissingen.",
     "more": [
       "Vliegtuigen van en naar Schiphol vliegen hier laag over: de Aalsmeerbaan (18L/36R) en de Kaagbaan (06/24) liggen aan de rand van het dorp."
     ]

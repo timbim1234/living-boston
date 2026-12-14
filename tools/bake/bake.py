@@ -363,7 +363,7 @@ def far_tile(tx, ty):
 
 # ------------------------------------------------------------------ buildings, areas, trees & lights
 LIMIT = box(X0, N0, X1, N1)
-STY = {k: i for i, k in enumerate(['wood', 'brick', 'brownstone', 'stone', 'concrete', 'glass', 'industrial', 'civic', 'structure', 'modern'])}
+STY = {k: i for i, k in enumerate(['wood', 'brick', 'brownstone', 'stone', 'concrete', 'glass', 'industrial', 'civic', 'structure', 'modern', 'greenhouse'])}
 # named areas, drawn by someone local in cities/<id>/areas.geojson (polygons with a "name"). Without the file the
 # 2.5 km about the centre is one area named after the city, so a first bake still has a lit, built-up middle.
 areas_path = os.path.join(CITY_DIR, 'areas.geojson')
@@ -391,7 +391,10 @@ for g, btype, nm, ht, lv, rs in L.get('osm_building', []):
     OB.append((g, g.representative_point(), btype or '', nm or '', h, fl, rs or ''))
 OTREE = STRtree([x[1] for x in OB]) if OB else None
 
-rows = con.execute(f"select height, num_floors, min_height, roof_shape, subtype, class, has_parts, name, wkb from '{GEO}/overture/building.parquet'").fetchall()
+# A city may give its buildings a 'year' column (when built): the tiles then carry years/ for the city-in-a-year view
+# and a 'label' column (energy label, 1 A++++ to 11 G): the tiles then carry label/ for colouring the buildings by it
+_cols = [c[0] for c in con.execute(f"describe select * from '{GEO}/overture/building.parquet'").fetchall()]; HAS_YEAR = 'year' in _cols; HAS_LABEL = 'label' in _cols
+rows = con.execute(f"select height, num_floors, min_height, roof_shape, subtype, class, has_parts, name, wkb, {'year' if HAS_YEAR else 'null'}, {'label' if HAS_LABEL else 'null'} from '{GEO}/overture/building.parquet'").fetchall()
 bg = shapely.from_wkb([bytes(r[8]) for r in rows]) if rows else np.array([], dtype=object)
 if len(bg):
     bg = shapely.transform(bg, lambda c: np.column_stack(fwd(c[:, 0], c[:, 1])))
@@ -406,6 +409,7 @@ def hood_at(x, n):
     r = HTREE.query(shapely.points(x, n), predicate='within'); return HOODS[r[0]][0] if len(r) else ''
 
 def style(hood, h, area, cls, sub, rnd):
+    if cls in ('greenhouse', 'glasshouse') and h < 14: return 'greenhouse'
     if cls in ('industrial', 'warehouse', 'factory', 'hangar', 'farm_auxiliary', 'barn', 'cowshed', 'shed') or sub == 'industrial' or sub == 'agricultural': return 'industrial'
     if cls in ('church', 'cathedral', 'chapel', 'abbey', 'castle', 'civic', 'government', 'library', 'museum', 'courthouse', 'university', 'college', 'school', 'hospital', 'public', 'train_station') or sub in ('civic', 'religious', 'education', 'medical'):
         return 'stone' if cls in ('church', 'cathedral', 'chapel', 'abbey', 'castle', 'courthouse', 'museum') else ('modern' if h > 16 and rnd < .4 else 'civic')
@@ -427,12 +431,22 @@ def landmark(nm):
 
 def rnd01(x, n): return (math.sin(x * 12.9898 + n * 78.233) * 43758.5453) % 1.0
 class BMesh:
-    def __init__(s): s.p = []; s.a = []; s.i = []; s.n = 0
-    def add(s, v, base, sty, rnd, idx, top, ox, on, tint=0):
+    def __init__(s): s.p = []; s.a = []; s.i = []; s.n = 0; s.y = []
+    def add(s, v, base, sty, rnd, idx, top, ox, on, tint=0, yr=0, lb=0):
         q = np.empty((len(v), 4), 'i2'); q[:, 0] = np.clip(np.round((v[:, 0] - ox) * Q), -32767, 32767); q[:, 1] = np.clip(np.round(v[:, 2] * Q), -32767, 32767)
         q[:, 2] = np.clip(np.round(-(v[:, 1] - on) * Q), -32767, 32767); q[:, 3] = np.clip(np.round((v[:, 2] - base) * 8), -32767, 32767)
         a = np.tile(np.array([sty, int(rnd * 255), min(255, int(round(top - base))), tint], 'u1'), (len(v), 1))
-        s.p.append(q); s.a.append(a); s.i.append(np.asarray(idx, 'i8').reshape(-1) + s.n); s.n += len(v)
+        s.p.append(q); s.a.append(a); s.i.append(np.asarray(idx, 'i8').reshape(-1) + s.n); s.n += len(v); s.y.append((len(v), int(yr or 0), int(lb or 0)))
+    def years(s, path, k=1):
+        """Write runs of [vertex count, year] (or, k=2, [count, label]) as uint16 pairs, the layout the client reads; False when none is known."""
+        if not any(t[k] for t in s.y): return False
+        out = []
+        for t in s.y:
+            c, y = t[0], t[k]
+            if out and out[-1][1] == y and out[-1][0] + c < 65536: out[-1][0] += c; continue
+            while c >= 65536: out.append([65535, y]); c -= 65535
+            out.append([c, y])
+        os.makedirs(os.path.dirname(path), exist_ok=True); np.array(out, '<u2').tofile(path); return True
     def secs(s, pre=''):
         if not s.n: return {}
         i = np.concatenate(s.i).astype('u4'); i = i.astype('u2') if s.n < 65536 else i
@@ -493,7 +507,7 @@ def building_tile(tx, ty):
     x0, n0 = tx * TILE, ty * TILE; ox, on = x0 + 500, n0 + 500; bx = box(x0, n0, x0 + TILE, n0 + TILE)
     B, M = BMesh(), BMesh(); names = {}; info = []; tall = []
     bld_geoms = []
-    def emit_mid(foot, z0, top, sty, r, tint=0):
+    def emit_mid(foot, z0, top, sty, r, tint=0, yr=0, lb=0):
         o = obb(foot)
         if o is None: return
         c, a, b, ar = o
@@ -502,7 +516,7 @@ def building_tile(tx, ty):
             s = foot.simplify(2.5)
             if not s.is_valid or s.geom_type != 'Polygon': s = Polygon(c)
             v, i = extrude(Polygon(s.exterior), z0, top, 3)
-        M.add(v, z0, sty, r, i, top, ox, on, tint); tall.append((v, z0, sty, r, i, top, foot.area, tint))
+        M.add(v, z0, sty, r, i, top, ox, on, tint, yr, lb); tall.append((v, z0, sty, r, i, top, foot.area, tint, yr, lb))
     def rec(x_0, n_0, x_1, n_1, z0, top, name):
         k = 0
         if name: k = names.setdefault(name, len(names) + 1)
@@ -510,7 +524,7 @@ def building_tile(tx, ty):
 
     ks = BYT.get((tx, ty), [])
     for k in ks:
-        hgt, fl, minh, rs, sub, cls, parts, name, _ = rows[k]; g = bg[k]; x, n = cent[k]
+        hgt, fl, minh, rs, sub, cls, parts, name, _, yr, lb = rows[k]; g = bg[k]; x, n = cent[k]; yr = int(yr) if yr and 1000 < yr < 2100 else 0; lb = int(lb) if lb and 0 < lb < 12 else 0
         if BAREA[k] < 12: continue
         bld_geoms.append(g)
         osm_h, osm_fl, osm_nm, osm_ty = None, None, '', ''
@@ -546,19 +560,19 @@ def building_tile(tx, ty):
             sty = STY[sty_name]; o = obb(p)
             if o is None: continue
             rec(*p.bounds, z0, z0 + h, nm)
-            pitched = (sty in (0, 1, 3) and area < 500 and o[3] and area / o[3] > 0.58 and 4.0 < h < 14.5 and o[2] > 3.8 and tint == 0)
+            pitched = (rs != 'flat' and sty in (0, 1, 3) and area < 500 and o[3] and area / o[3] > 0.58 and 4.0 < h < 14.5 and o[2] > 3.8 and tint == 0)
             if pitched:
                 rise = min(o[2] * .38, h * .38, 3.6) * (0.65 + r * .35); rise = min(rise, max(1.0, h - 2.6)); hip = 0.0 if r < .65 else min(.28, o[2] / o[1] * .38)
                 ps = p.simplify(0.6)
                 if area / o[3] > 0.82: v, t = gable(o[0], z0, z0 + h - rise, z0 + h, hip)
                 else:
                     v, t = extrude(ps if ps.geom_type == 'Polygon' and ps.is_valid else p, z0, z0 + h - rise); v1, t1 = gable(o[0] * .86 + o[0].mean(0) * .14, z0, z0 + h - rise - .1, z0 + h, hip, 0); t = np.concatenate([t, t1 + len(v)]); v = np.concatenate([v, v1])
-                B.add(v, z0, sty, r, t, z0 + h, ox, on, tint)
+                B.add(v, z0, sty, r, t, z0 + h, ox, on, tint, yr, lb)
             else:
                 ps = p.simplify(0.35)
                 if ps.geom_type != 'Polygon' or not ps.is_valid: ps = p
-                v, t = extrude(ps, z0, z0 + h); B.add(v, z0, sty, r, t, z0 + h, ox, on, tint)
-            emit_mid(p, z0, z0 + (h if sty else h * .9), sty, r, tint)
+                v, t = extrude(ps, z0, z0 + h); B.add(v, z0, sty, r, t, z0 + h, ox, on, tint, yr, lb)
+            emit_mid(p, z0, z0 + (h if sty else h * .9), sty, r, tint, yr, lb)
 
     out = None
     if B.n:
@@ -567,6 +581,8 @@ def building_tile(tx, ty):
         write(f'{OUT}/b/{tx}_{ty}.bin', {'names': nl}, {**B.secs(), 'info': np.clip(np.array(info), -32767, 32767).astype('i2')})
         if M.n: write(f'{OUT}/m/{tx}_{ty}.bin', {}, M.secs())
         out = (tx, ty, B.n, M.n)
+        if HAS_YEAR: yb = B.years(f'{OUT}/years/b/{tx}_{ty}.bin'); ym = M.n and M.years(f'{OUT}/years/m/{tx}_{ty}.bin')
+        if HAS_LABEL: lbb = B.years(f'{OUT}/label/b/{tx}_{ty}.bin', 2); lbm = M.n and M.years(f'{OUT}/label/m/{tx}_{ty}.bin', 2)
 
     # ---- trees: OSM tree nodes + organic woodland/park canopy scatter
     pts_list = []
@@ -625,7 +641,7 @@ def building_tile(tx, ty):
         la[:, 2] = np.clip(np.round(-(li[:, 1] - on) * Q), -32767, 32767)
     if len(tr) or len(la): write(f'{OUT}/t/{tx}_{ty}.bin', {}, {'t': tr if len(tr) else None, 'l': la if len(la) else None})
     keep = [t for t in tall if t[5] - t[1] > 10 or t[6] > 320]
-    return (tx, ty, B.n, M.n, len(tr), len(la), keep)
+    return (tx, ty, B.n, M.n, len(tr), len(la), keep, (HAS_YEAR and B.n and yb, HAS_YEAR and M.n and ym), (HAS_LABEL and B.n and lbb, HAS_LABEL and M.n and lbm))
 
 def run(job):
     k, tx, ty = job
@@ -639,7 +655,7 @@ if __name__ == '__main__':
     jobs += [('b', *t) for t in rng] + [('g', *t) for t in rng]
     fr = sorted({(math.floor(x / 4), math.floor(y / 4)) for x, y in rng}); jobs += [('f', *t) for t in fr]
     jobs.sort(key=lambda j: (abs(j[1]) + abs(j[2])) * (4 if j[0] == 'f' else 1))
-    man = {'g': [], 'f': [], 'b': [], 'm': [], 'l': [], 't': []}; far = collections.defaultdict(list); tot = collections.Counter()
+    man = {'g': [], 'f': [], 'b': [], 'm': [], 'l': [], 't': []}; far = collections.defaultdict(list); tot = collections.Counter(); yrs = {'b': [], 'm': [], 'l': []}; lbs = {'b': [], 'm': [], 'l': []}
     ncpu = min(16, max(4, (os.cpu_count() or 8) - 1))
     with Pool(ncpu) as p:
         for c, (k, r) in enumerate(p.imap_unordered(run, jobs, chunksize=2)):
@@ -648,15 +664,26 @@ if __name__ == '__main__':
             if k == 'g': man['g'].append(r[:2]); tot['gbase'] += r[2]; tot['gover'] += r[3]
             elif k == 'f': man['f'].append(r[:2]); tot['fover'] += r[3]
             else:
-                tx, ty, bn, mn, tn, ln, keep = r; tot['bv'] += bn; tot['mv'] += mn; tot['trees'] += tn; tot['lamps'] += ln
+                tx, ty, bn, mn, tn, ln, keep, (yb, ym), (lbb, lbm) = r; tot['bv'] += bn; tot['mv'] += mn; tot['trees'] += tn; tot['lamps'] += ln
+                if yb: yrs['b'].append(f'{tx}_{ty}')
+                if lbb: lbs['b'].append(f'{tx}_{ty}')
+                if lbm: lbs['m'].append(f'{tx}_{ty}')
+                if ym: yrs['m'].append(f'{tx}_{ty}')
                 if bn: man['b'].append((tx, ty))
                 if mn: man['m'].append((tx, ty))
                 if tn or ln: man['t'].append((tx, ty))
                 far[(math.floor(tx / 4), math.floor(ty / 4))] += keep
     for (tx, ty), items in far.items():
         B = BMesh(); ox, on = tx * 4000 + 2000, ty * 4000 + 2000
-        for v, z0, sty, r, i, top, a, tint in items: B.add(v, z0, sty, r, i, top, ox, on, tint)
+        for v, z0, sty, r, i, top, a, tint, yr, lb in items: B.add(v, z0, sty, r, i, top, ox, on, tint, yr, lb)
         if B.n: write(f'{OUT}/l/{tx}_{ty}.bin', {}, B.secs()); man['l'].append((tx, ty)); tot['lv'] += B.n
+        if B.n and HAS_YEAR and B.years(f'{OUT}/years/l/{tx}_{ty}.bin'): yrs['l'].append(f'{tx}_{ty}')
+        if B.n and HAS_LABEL and B.years(f'{OUT}/label/l/{tx}_{ty}.bin', 2): lbs['l'].append(f'{tx}_{ty}')
+    if HAS_LABEL and lbs['b']:
+        json.dump({'v': time.strftime('%Y%m%d%H%M'), 'classes': ['A++++', 'A+++', 'A++', 'A+', 'A', 'B', 'C', 'D', 'E', 'F', 'G'], 'tiles': lbs}, open(f'{OUT}/label/meta.json', 'w'), separators=(',', ':'))
+    if HAS_YEAR and yrs['b']:
+        ys = sorted(int(r[9]) for r in rows if r[9] and 1000 < r[9] < 2100)
+        json.dump({'v': time.strftime('%Y%m%d%H%M'), 'from': ys[len(ys) // 200], 'to': int(time.strftime('%Y')), 'tiles': yrs}, open(f'{OUT}/years/meta.json', 'w'), separators=(',', ':'))
     # A place always has buildings. Zero vertices means the Overture clip or the frame transform is
     # wrong, and an empty city ships silently otherwise.
     if not tot['bv']:

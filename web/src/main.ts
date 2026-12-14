@@ -1,3 +1,4 @@
+import { initStats } from './ui/stats.ts';
 import { Tours } from './live/tours.ts';
 import { Future } from './live/future.ts';
 import { PastMaps } from './live/pastmaps.ts';
@@ -98,3 +99,6 @@ canvas.addEventListener('click', (e) => { if (en.rig.wasDrag) return; const [x, 
 canvas.addEventListener('dblclick', (e) => { const p = en.city.ground(en.rig.ray(e.clientX, e.clientY)); const [x, y] = at(e), t = fleet.pick(x, y, en.rig.cam, canvas.clientWidth, canvas.clientHeight); if (t) { app.select({ t: 'entity', id: t.e.id }); app.follow(); } else if (p) en.rig.flyTo({ x: p.x, z: p.z, dist: Math.max(400, en.rig.goal.dist * 0.5) }); });
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); try { sessionStorage.setItem('lb.lost', String(+(sess('lost') ?? 0) + 1)); sessionStorage.removeItem('lb.force'); } catch { /* ignore */ } setTimeout(() => location.reload(), 1200); });
 en.start(); (window as any).lb = { e: en, U, live, fleet, world, app, clock, labels, weather };
+// the data layer: neighbourhood figures, climate maps and energy labels, when the city bakes them (web/src/ui/stats.ts)
+void initStats({ canvas, pick: (x, y) => { if (en.rig.wasDrag) return null; const p = en.city.ground(en.rig.ray(x, y)); return p ? { x: p.x, z: p.z } : null; }, plain: (v) => (U.uPlain.value = v ? 1 : 0),
+  fly: (x, z) => en.rig.flyTo({ x, z, dist: Math.max(1400, Math.min(en.rig.pose.dist, 3600)) }, 1.6), labels: async (on) => { const c = await en.city.labelClasses(); await en.city.showLabels(on); return c; } }).then((s) => ((window as any).lb.stats = s));

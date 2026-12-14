@@ -10,7 +10,9 @@ export const U = {
   uShadowMap: { value: null as THREE.Texture | null }, uShadowMat: { value: new THREE.Matrix4() }, uShadowOn: f(1), uShadowTexel: f(1 / 4096), uShadowWorld: f(1),
   uNoise: { value: null as THREE.Texture | null }, uHeight: { value: null as THREE.Texture | null }, uHeightBox: { value: new THREE.Vector4(0, 0, 1, 1) },
   uCloudOff: { value: new THREE.Vector2() }, uCloud: f(0.2), uWind: { value: new THREE.Vector2(1, 0) }, uTide: f(0), uWave: f(0.4),
-  uRefl: f(0), uReflOn: f(0), uReflTex: { value: null as THREE.Texture | null }, uRes: { value: new THREE.Vector2(1, 1) }, uTraffic: f(0.5), uTrafficOn: f(1), uXray: f(0), uPx: f(0.001), uMoonDir: v3(-0.4, 0.5, 0.2), uMoon: f(0), uFlash: f(0), uPlain: f(0),
+  uRefl: f(0), uReflOn: f(0), uReflTex: { value: null as THREE.Texture | null }, uRes: { value: new THREE.Vector2(1, 1) }, uTraffic: f(0.5), uTrafficOn: f(1),
+  // a data layer laid over ground and buildings (web/src/ui/stats.ts): a picture of the frame, box = x0, z0 (north-west), width, depth in metres
+  uZoneOn: f(0), uZoneBld: f(1), uZoneBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uZoneTex: { value: null as THREE.Texture | null }, uLabelOn: f(0), uXray: f(0), uPx: f(0.001), uMoonDir: v3(-0.4, 0.5, 0.2), uMoon: f(0), uFlash: f(0), uPlain: f(0),
 };
 
 export const COMMON_FRAG = /* glsl */ `
@@ -49,6 +51,12 @@ vec3 lit(vec3 alb, vec3 N, vec3 wp, float ao){
   vec3 amb=mix(uGndCol,uSkyCol,N.y*.5+.5);
   vec3 moon=vec3(.10,.14,.24)*uMoon*max(dot(N,uMoonDir),0.);
   return alb*(uSunCol*ndl*sh+(amb+moon)*ao+uFlash*vec3(1.6,1.7,2.1));
+}
+uniform float uZoneOn,uZoneBld; uniform vec4 uZoneBox; uniform sampler2D uZoneTex;
+/* a data layer: the colour of the place in the layer's picture, laid over the lit surface so its shading stays (after Living Eindhoven) */
+vec3 zone(vec3 c, vec3 wp, float k){
+  if(uZoneOn<.01) return c; vec2 uv=(wp.xz-uZoneBox.xy)/uZoneBox.zw; if(uv.x<0.||uv.x>1.||uv.y<0.||uv.y>1.) return c;
+  vec4 z=texture2D(uZoneTex,uv); float l=dot(c,vec3(.3,.55,.15)); return mix(c,z.rgb*(l*1.45+.035),z.a*uZoneOn*k);
 }
 vec3 fog(vec3 c, vec3 wp, vec3 cam){
   float d=distance(wp,cam), k=1./(1.+uFocusDist/7000.); float x=max(0.,d-uFocusDist*.8);

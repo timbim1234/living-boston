@@ -153,3 +153,20 @@ html .fall button, html .fall a.go { background: var(--cm-clay-800); color: #fff
   .rail { left: 12px; right: 12px; top: 10px; }
   .feedbox, .status { left: 12px; }
 }
+
+/* ---- the data layer in the Kaartenbak style (Figma "20 Kaartenbak redesigns", B1): white cards, Roboto, lavender for what is chosen */
+.statsbox, .statslegend, .statscard, .statstip { background: var(--bg); box-shadow: var(--cm-shadow); border-radius: 20px; font-family: var(--ui); text-shadow: none; }
+.statsbox { padding: 18px 20px 14px; top: 132px; }
+.statsbox h2, .statscard h2 { font: 400 20px/24px var(--ui); letter-spacing: .01em; color: var(--cm-clay-950); }
+.statsbox .chh { font: 400 13px/18px var(--ui); color: var(--cm-clay-950); padding: 8px 0; }
+.statsbox .chi button { font: 400 12px/18px var(--ui); color: var(--cm-clay-800); }
+.statsbox .chi button.on { background: #E7E7F7; color: var(--cm-clay-950); font-weight: 500; }
+.statsbox .seg button.on { border-color: var(--cm-lav-700); color: var(--cm-lav-700); background: #F3F3FB; }
+.statslegend { padding: 14px 20px 12px; }
+.statslegend .lh b { font: 500 12px/18px var(--ui); color: var(--cm-clay-950); }
+.statscard { border-radius: 24px; padding: 20px 22px; top: 100px; }
+.statscard .big b { font: 400 32px/36px var(--ui); color: var(--cm-clay-950); }
+.statscard .row { font: 400 12px/18px var(--ui); }
+.statscard .go { background: #CFCFEF; border: 0; color: var(--cm-clay-950); font: 500 12px/18px var(--ui); }
+.statstip { border-radius: 12px; padding: 8px 12px; }
+.statstip span::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--s); margin-right: 6px; }
