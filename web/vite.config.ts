@@ -4,7 +4,7 @@ import { join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CITY, ENGINE } from '../shared/city.ts';
 const root = fileURLToPath(new URL('.', import.meta.url)), repo = join(root, '..');
-const cityDir = join(repo, 'cities', CITY.id), cityStatic = join(cityDir, 'static'), out = join(root, '../dist');
+const cityDir = join(repo, 'cities', CITY.id), cityStatic = join(cityDir, 'static'), theme = join(cityDir, 'theme.css'), out = join(root, '../dist');
 const tiles = join(process.env.TILES_DIR ? resolve(repo, process.env.TILES_DIR) : join(root, 'public'), 'city');
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 // a plain horizon for a city that has not drawn its own skyline for the loading screen
@@ -15,6 +15,9 @@ const MIME: Record<string, string> = { '.jpg': 'image/jpeg', '.png': 'image/png'
 const city: Plugin = {
   name: 'city',
   config: () => ({ define: { __CITY__: JSON.stringify(CITY) } }),
+  // the city's own look: cities/<id>/theme.css, loaded after the engine's stylesheet, or nothing
+  resolveId: (id) => (id === 'virtual:city-theme' ? (existsSync(theme) ? theme : '\0city-theme.css') : null),
+  load: (id) => (id === '\0city-theme.css' ? '' : null),
   transformIndexHtml(html) {
     const boot = existsSync(join(cityDir, 'boot.svg')) ? readFileSync(join(cityDir, 'boot.svg'), 'utf8').trim() : BOOT;
     // what search engines and link previews read: the site and who made it, as schema.org data (%PUBLIC_URL% is filled in by the server)

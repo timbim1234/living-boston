@@ -1,0 +1,66 @@
+{
+  "v": 1,
+  "id": "aalsmeer",
+  "name": "Aalsmeer",
+  "title": "Living Aalsmeer",
+  "region": "Aalsmeer en de Westeinderplassen",
+  "description": "Aalsmeer in miniatuur, op de echte gegevens van nu: de bussen en de tram, de vliegtuigen op de Aalsmeerbaan en het weer boven de Westeinderplassen.",
+  "tz": "Europe/Amsterdam",
+  "units": "metric",
+  "center": { "lat": 52.262, "lon": 4.762 },
+  "bounds": { "south": 52.1991, "west": 4.6593, "north": 52.3249, "east": 4.8647 },
+  "sea": [52.2, 4.66, 52.33, 4.87],
+  "air": { "lat": 52.31, "lon": 4.76, "nm": 40 },
+  "airport": {
+    "icao": "EHAM",
+    "iata": "AMS",
+    "name": "Schiphol",
+    "lat": 52.3086,
+    "lon": 4.7639,
+    "groundM": -3,
+    "geoidM": 43,
+    "runways": [
+      ["04", 52.3004, 4.7835, "22", 52.314, 4.803],
+      ["06", 52.2879, 4.734, "24", 52.3046, 4.7775],
+      ["09", 52.3166, 4.7463, "27", 52.3184, 4.7969],
+      ["18C", 52.3314, 4.74, "36C", 52.3018, 4.7375],
+      ["18L", 52.3213, 4.78, "36R", 52.2908, 4.7773],
+      ["18R", 52.3627, 4.7119, "36L", 52.3286, 4.7088]
+    ]
+  },
+  "transit": [],
+  "view": {
+    "open": { "x": -900, "z": 500, "dist": 4200, "az": 20, "tilt": 30 },
+    "openPhone": { "x": -900, "z": 500, "dist": 5600, "az": 20, "tilt": 32 }
+  },
+  "places": [
+    ["Dorp", { "x": -812, "z": -567, "dist": 1600, "az": 20, "tilt": 36 }],
+    ["Historische Tuin", { "x": -1072, "z": -545, "dist": 900, "az": 20, "tilt": 38 }],
+    ["Westeinderplassen", { "x": -2151, "z": 1580, "dist": 4200, "az": 20, "tilt": 32 }],
+    ["Watertoren", { "x": -314, "z": 790, "dist": 900, "az": 20, "tilt": 36 }],
+    ["Royal FloraHolland", { "x": 1830, "z": 367, "dist": 2200, "az": 20, "tilt": 36 }],
+    ["Kudelstaart", { "x": -840, "z": 3082, "dist": 2000, "az": 20, "tilt": 36 }],
+    ["Oosteinde", { "x": 2567, "z": -1625, "dist": 2000, "az": 20, "tilt": 36 }],
+    ["Aalsmeerbaan", { "x": 1140, "z": -4896, "dist": 3200, "az": 20, "tilt": 30 }],
+    ["Heel Aalsmeer", { "x": 0, "z": 0, "dist": 15400, "az": 0, "tilt": 50 }]
+  ],
+  "labels": {
+    "water": [
+      ["Westeinderplassen", -2151, 1580, 14],
+      ["Schiphol", -137, -4785, 20]
+    ]
+  },
+  "text": {
+    "picture": "Aalsmeer en de Westeinderplassen",
+    "searchHint": "Zoek een straat, buurt of plek",
+    "credits": [
+      "Kaart: OpenStreetMap-bijdragers, Overture Maps en open hoogtedata. ",
+      ["OV: OVapi en NDOV Loket", "https://gtfs.ovapi.nl/"]
+    ],
+    "standing": "Een experiment van CityMaker Citylabs. Niet verbonden aan of goedgekeurd door de gemeente Aalsmeer of een databron. Niet bedoeld voor navigatie, veiligheid of reisbeslissingen.",
+    "more": [
+      "Vliegtuigen van en naar Schiphol vliegen hier laag over: de Aalsmeerbaan (18L/36R) en de Kaagbaan (06/24) liggen aan de rand van het dorp."
+    ]
+  },
+  "by": { "name": "CityMaker Citylabs", "url": "https://citymaker.nl" }
+}

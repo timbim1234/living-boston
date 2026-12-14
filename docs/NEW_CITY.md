@@ -141,6 +141,9 @@ warning that coincides with fallen-tree reports. A city without the file runs fi
 
 - **`city.json` → `places`, `labels`, `text`**: saved views, names on the water, the search hint, credits, and who runs it.
 - **`boot.svg`**: the skyline drawn on the loading screen. Without it there is a plain horizon.
+- **`theme.css`**: the city's own look, loaded after the engine's stylesheet. Override the custom properties at the top of
+  `web/src/style.css` (`--ink`, `--bg`, `--acc`, `--ui`, `--serif` and the rest) and any rule you like. Fonts and pictures it
+  names with a relative `url()` are bundled. Without it the city looks like Boston.
 - **`static/media/`**: `poster.jpg`, `social.jpg` (1200×630, the link preview) and `preview.mp4`, shown where the 3D scene cannot run.
   `node tools/dev/social.mjs <still.png>` makes `social.jpg` from a screenshot, with your title and description on it.
 - **Your own words.** `title` and `description` in `city.json` fill the page title, the search and link preview tags and the top of

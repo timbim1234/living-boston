@@ -1,0 +1,26 @@
+[
+ {
+  "id": "transit-ovapi",
+  "name": "Buses and trams around Aalsmeer",
+  "provider": "OVapi (Stichting OpenGeo), from the operators' open data via NDOV Loket",
+  "category": "transit",
+  "docs": "https://gtfs.ovapi.nl/README",
+  "endpoint": "https://gtfs.ovapi.nl/nl/vehiclePositions.pb",
+  "dataType": "GTFS-realtime vehicle positions; route names from the static GTFS for the Netherlands (gtfs-nl.zip, about 200 MB, once a day)",
+  "coverage": "The Netherlands; clipped to the city's bounds",
+  "auth": "none",
+  "pricing": "free",
+  "rateLimit": "usage policy: say who you are in the User-Agent, use conditional requests and gzip; polled every 15 s",
+  "updateFrequency": "seconds",
+  "observedLatency": null,
+  "license": "OVapi: free to use, best effort, no service level, and no claiming to represent the operators. Set USER_AGENT to a name and contact before going public, as their usage policy asks.",
+  "class": "live",
+  "status": "integrated",
+  "tested": {
+   "at": "2026-12-14",
+   "result": "HTTP 200, 400 kB of protobuf, 2,890 vehicles in the country and 92 inside the bounds (GVB tram 25, Connexxion, R-net, Arriva)"
+  },
+  "limitations": "Vehicles carry no heading or speed. Trains are in a separate feed (trainUpdates.pb) and are not drawn. Lines are not baked, so vehicles are not snapped to their routes.",
+  "adapter": "cities/aalsmeer/adapters/transit/ovapi.ts"
+ }
+]
