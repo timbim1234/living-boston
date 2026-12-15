@@ -6,7 +6,7 @@
   "region": "Zwolle en Hattem",
   "description": "Zwolle in miniatuur, op de echte gegevens van nu: de bussen en treinen, de vliegtuigen erboven en het weer boven de IJssel en de binnenstad.",
   "tz": "Europe/Amsterdam",
-  "units": "metric", "locale": "nl-NL", "overview": { "label": "Alle steden", "url": "/steden" },
+  "units": "metric", "locale": "nl-NL", "overview": { "label": "Alle steden", "url": "/steden" }, "vessels": { "maxScale": 2 },
   "center": { "lat": 52.5125, "lon": 6.0944 },
   "bounds": { "south": 52.4226, "west": 5.9468, "north": 52.6024, "east": 6.242 },
   "air": { "lat": 52.5125, "lon": 6.0944, "nm": 30 },

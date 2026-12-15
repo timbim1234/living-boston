@@ -123,6 +123,7 @@ komen uit [Living Eindhoven](https://github.com/jdungen/living-eindhoven) (MIT).
 | `bake/rudifun.py` | PBL: RUDIFUN 2026 en de Gebiedstegels, per buurt (het bestand in de Citylabs-repo, `data/gebiedstegels-pbl/`, of `RUDIFUN_CSV`) | Karakter: wijktype, stedelijkheid, mediaan bouwjaar. Ruimte: FSI, GSI, OSR, bouwlagen, MXI, woningen per hectare |
 | `bake/kea.py` | Klimaateffectatlas (WMS van de landelijke atlas) | `static/stats/kea/*.png`: hitte-eiland, gevoelstemperatuur, afstand tot koelte, overstromingskans, bodemdaling |
 | `bake/plekken.py` | OpenStreetMap (het regio-extract) | `static/stats/plekken.json`: zalen, kunst in de openbare ruimte en markten voor de lagen onder Stadsleven |
+| `bake/maps_amsterdam.py` | Gemeente Amsterdam, Maps Data (alleen als Amsterdam in het kader ligt) | `lamps`: de echte lantaarnpalen in de boomtegels; `future`: de geplande en rijzende hoogbouw als gebouwen van straks; `layer`: functiemix, route naar aardgasvrij en woningbouwplannen per buurt, en `static/stats/amsterdam.json` voor de adapter |
 
 Een aandeel energielabels is een aandeel van de woningen **met** een label: niet elke woning heeft er een.
 
@@ -179,3 +180,22 @@ Citylabs-app het uitvoert (`src/styles/tokens.css`, `buttons.css`, `panels.css` 
 De taal komt uit `locale.ts`, via een haakje in de engine (`web/src/ui/i18n.ts`, `virtual:city-locale`): de engine
 schrijft Engels, en wat op de pagina komt wordt vervangen. Een tekst die nog Engels is, voeg je daar toe; een tekst met
 een getal of naam erin krijgt een regel. `"locale": "nl-NL"` in `city.json` zet datums en getallen in het Nederlands.
+
+## Amsterdam: Maps Data
+
+De gemeente Amsterdam zet ruim 160 kaartlagen open op [maps.amsterdam.nl/open_geodata](https://maps.amsterdam.nl/open_geodata/),
+als GeoJSON in WGS84. De [gebruiksvoorwaarden](https://maps.amsterdam.nl/open_geodata/terms.php) staan elk wettig gebruik toe,
+ook commercieel; bronvermelding is welkom maar niet verplicht, en je mag niet de indruk wekken dat de gemeente het resultaat
+onderschrijft (de tekst "Niet verbonden aan of goedgekeurd door" in `city.json` dekt dat). `bake/maps_amsterdam.py` neemt eruit
+wat in de engine past, en doet niets voor een kader zonder Amsterdam:
+
+| Stap | Lagen | Wat het wordt |
+|---|---|---|
+| `lamps` | Openbare verlichting (131.000 lichtpunten) | De lantaarns in de boomtegels, in plaats van de geschatte langs verlichte straten, overal waar het register lichtpunten heeft (vakken van 250 m). Ten hoogste 1.200 per tegel, gelijkmatig uitgedund |
+| `future` | Hoogbouw (vlakken) | De torens die gepland of in aanbouw zijn, op hun echte voetafdruk en hoogte, voor de engine's "stad van straks" (lagenlade). Een toren die al in de 3DBAG staat valt weg |
+| `layer` | Functiemix buurten, Aardgasvrij, Woningbouwplannen | Per buurt: functiemix (Ruimte), route naar aardgasvrij (Duurzaamheid), woningen in de plannen en het aandeel sociale huur (Wonen) |
+| `layer` | Woningbouwplannen, Uitvoeringsprogramma Stadsregie, Markten, Kunst en cultuur, Maatschappelijke voorzieningen, Wandkunst | `static/stats/amsterdam.json`, gelezen door `adapters/civic/maps-amsterdam.ts`: plannen onder Bouwplannen, lopende werken onder Werk aan de weg, de markten van vandaag met hun tijden, zalen en kunst |
+
+De downloads staan in `.geo/<stad>/maps-amsterdam` en worden na een week opnieuw gehaald. Aardgasvrij gebruikt oudere
+buurtcodes dan het CBS; daar krijgt elke CBS-buurt de route van het vlak waarin zijn midden ligt.
+

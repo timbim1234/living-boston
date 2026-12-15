@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MOVING, type Entity, type EntityKind } from '../../../shared/model.ts';
 import { toX, toZ } from '../../../shared/geo.ts';
+import { CITY } from '../../../shared/city.ts';
 import { U } from '../engine/env.ts';
 import type { Engine } from '../engine/engine.ts';
 import { Batch, MODELS } from './models.ts';
@@ -19,6 +20,15 @@ export interface RailRoute { color: string; name: string; type: string; lines: P
 /** Rendered state of one moving thing. Displayed position chases observed fixes; it never invents new ones. */
 export interface Track { e: Entity; kind: EntityKind; x: number; y: number; z: number; hd: number; path: Path | null; s: number; s0: number; s1: number; x0: number; z0: number; y0: number; x1: number; z1: number; y1: number; t0: number; T: number; sgn: number; lastFix: number; gap: number; u: number; vx: number; vz: number; vy: number; seed: number; color: THREE.Color; model: string; born: number; trail: Float32Array; tn: number; ti: number; tt: number; fade: number; speed: number; fixes: number }
 const DR = new Set<EntityKind>(['aircraft', 'helicopter', 'vessel']);
+/** A ship's length from AIS, or its model's when it has none. AIS carries 511 m and a beam of 63 m when the size is not
+ *  set (the largest values the message holds); no ship is that long, so those count as unknown. */
+const shipLen = (t: Track) => { const n = Number(t.e.props.length), w = Number(t.e.props.beam); return n >= 4 && n < 450 && !(w >= 60) ? Math.max(8, n) : MODELS[t.model]?.len ?? 20; };
+/** A ferry by its name, whatever AIS type it sends (Amsterdam's IJ ferries call themselves cruise ships). */
+const FERRY = /\b(ij)?veer|\bpont\b|ferry|fähre/i;
+/** The beam each ship model is built with, so a ship can take its own width from AIS: a Rhine barge is 11.4 m wide at
+ *  110 m long, far slimmer than the sea-going container ship its model is. */
+const BEAM: Record<string, number> = { container: 15, tanker: 16, cruise: 13, ferry: 8.6, tug: 10, sail: 4, boat: 6, fishing: 7 };
+const shipWidth = (t: Track, sx: number) => { const w = Number(t.e.props.beam), b = BEAM[t.model], L = shipLen(t); if (!(w >= 2 && w < 60) || !b) return sx; return Math.min(1.3, Math.max(0.4, (w / L) / (b / MODELS[t.model].len))) * sx; };
 const ICAO_W = /^(B76|B77|B78|A33|A34|A35|A30|A31[0]|MD11|DC10|B74|A38|IL96)/, ICAO_R = /^(E1[0-9]|E7|E9[0]|CRJ|E45|E135|E145|E170|E75)/, ICAO_P = /^(DH8|AT[4-7]|DHC|SF34|C402|TECN|P212|PC12|C208|B190|BE[129]|SW4|JS|E120)/, ICAO_B = /^(GL|CL[36]|C25|C5[0-9]|C6[0-9]|C7[0-9]|LJ|F2T|F9|FA|E5|H25|G[A1-9]|GA|ASTR|BE40|HDJT|PRM|PC24|SF50|EA50)/;
 export function aircraftModel(type = '', cat = ''): string { if (/^B74|A38|A34/.test(type)) return 'quad'; if (ICAO_W.test(type) || cat === 'A5') return 'wide'; if (ICAO_R.test(type)) return 'regional'; if (ICAO_P.test(type)) return 'prop'; if (ICAO_B.test(type)) return 'bizjet'; if (cat === 'A7' || /^(H60|EC|AS3|B40|B06|R44|R22|S76|A109|A139|B429)/.test(type)) return 'heli'; if (cat === 'A1' || /^(C1|P28|SR2|DA|BE3|M20|PA|C82)/.test(type)) return 'ga'; return cat === 'A2' ? 'bizjet' : 'narrow'; }
 /** Compress altitude so cruising traffic stays inside the diorama while approaches remain true. */
@@ -64,7 +74,7 @@ export class Fleet {
   private style(t: Track) {
     const e = t.e, p = e.props, cs = String(p.callsign ?? ''); let c = String(p.color ?? '');
     switch (e.kind) { case 'subway': t.model = 'subway'; break; case 'lightrail': t.model = 'trolley'; break; case 'commuter': t.model = 'coach'; c ||= '#80276C'; break; case 'amtrak': t.model = 'coach'; c ||= '#1c5c8c'; break; case 'bus': t.model = 'bus'; c ||= '#FFC72C'; break; case 'silverline': t.model = 'artic'; c = '#8a959c'; break; case 'shuttle': t.model = 'shuttle'; c ||= '#b5653a'; break; case 'ferry': t.model = 'ferry'; c = '#2f86a6'; break; case 'helicopter': t.model = 'heli'; c ||= '#c25b3a'; break; case 'aircraft': t.model = aircraftModel(String(p.type ?? ''), String(p.category ?? '')); c = AIRLINE.find(([r]) => r.test(cs))?.[1] ?? c; c ||= '#7d8a94'; break;
-      case 'vessel': t.model = ({ cargo: 'container', container: 'container', tanker: 'tanker', tug: 'tug', pilot: 'boat', passenger: 'ferry', ferry: 'ferry', cruise: 'cruise', sailing: 'sail', fishing: 'fishing', research: 'fishing' } as any)[String(p.class)] ?? 'boat'; c ||= ({ cargo: '#3a5a7a', container: '#3a5a7a', tanker: '#9a4a38', tug: '#c98a2b', cruise: '#2f6da8', sailing: '#e8dcc0', fishing: '#3d7d78' } as any)[String(p.class)] ?? '#56707f'; break; }
+      case 'vessel': t.model = FERRY.test(String(t.e.label ?? '')) ? 'ferry' : ({ cargo: 'container', container: 'container', tanker: 'tanker', tug: 'tug', pilot: 'boat', passenger: 'ferry', ferry: 'ferry', cruise: 'cruise', sailing: 'sail', fishing: 'fishing', research: 'fishing' } as any)[String(p.class)] ?? 'boat'; c ||= ({ cargo: '#3a5a7a', container: '#3a5a7a', tanker: '#9a4a38', tug: '#c98a2b', cruise: '#2f6da8', sailing: '#e8dcc0', fishing: '#3d7d78' } as any)[String(p.class)] ?? '#56707f'; break; }
     if (c) t.color.set(c);
   }
   drop(id: string) { this.tracks.delete(id); if (this.selected === id) this.selected = null; }
@@ -72,7 +82,7 @@ export class Fleet {
   pos(id: string): THREE.Vector3 | null { const t = this.tracks.get(id); return t ? new THREE.Vector3(t.x, t.y, t.z) : null; }
   private b(k: string, ghost: boolean) { const key = k + (ghost ? '!' : ''); let b = this.batch.get(key); if (!b) this.batch.set(key, (b = new Batch(MODELS[k].geo, ghost, this.group, (o) => this.en.casters.push(o)))); return b; }
   /** visual exaggeration so miniatures stay legible as the view widens */
-  scaleOf(t: Track, mpp: number): number { const L = t.kind === 'vessel' ? Math.max(8, Number(t.e.props.length) || 20) : MODELS[t.model].len, air = t.kind === 'aircraft' || t.kind === 'helicopter'; const px = air ? (t.model === 'ga' || t.model === 'heli' ? 14 : 22) : t.kind === 'ferry' ? 20 : t.kind === 'vessel' ? 15 : t.kind === 'bus' || t.kind === 'shuttle' ? 9.5 : t.kind === 'commuter' || t.kind === 'amtrak' ? 11 : 10; return Math.max(1, Math.min((px * mpp) / L, air ? 46 : 16)); }
+  scaleOf(t: Track, mpp: number): number { const L = t.kind === 'vessel' ? shipLen(t) : MODELS[t.model].len, air = t.kind === 'aircraft' || t.kind === 'helicopter'; const px = air ? (t.model === 'ga' || t.model === 'heli' ? 14 : 22) : t.kind === 'ferry' ? 20 : t.kind === 'vessel' ? 15 : t.kind === 'bus' || t.kind === 'shuttle' ? 9.5 : t.kind === 'commuter' || t.kind === 'amtrak' ? 11 : 10; return Math.max(1, Math.min((px * mpp) / L, air ? 46 : t.kind === 'vessel' || t.kind === 'ferry' ? CITY.vessels?.maxScale ?? 16 : 16)); }
   update(now: number, dt: number, skew: number) {
     const mpp = this.en.mpp, city = this.en.city, o = this.o, fr = this.en.frustum, sph = new THREE.Sphere(); this.visible.length = 0; this.dotN = 0; this.wakeN = 0; const dp = this.dots.geometry.getAttribute('position') as THREE.BufferAttribute, dc = this.dots.geometry.getAttribute('col') as THREE.BufferAttribute, dotA = Math.min(1, Math.max(0, (mpp - 4.5) / 6)), srv = Date.now() + skew, tide = U.uTide.value;
     const tp = this.trailMesh.geometry.getAttribute('position') as THREE.BufferAttribute, tc = this.trailMesh.geometry.getAttribute('col') as THREE.BufferAttribute; let tn = 0;
@@ -91,7 +101,7 @@ export class Fleet {
       sph.center.set(t.x, t.y, t.z); sph.radius = model.len * sc * 6; if (!fr.intersectsSphere(sph)) continue; this.visible.push(t); const sel = t.e.id === this.selected ? 1 : t.e.id === this.hover ? 0.6 : 0, ghost = t.u === 1;
       if (dotA > 0.01 && !air && this.dotN < 3000) { dp.setXYZ(this.dotN, t.x, t.y + 4 * sc, t.z); dc.setXYZW(this.dotN++, t.color.r, t.color.g, t.color.b, dotA * t.fade * (t.kind === 'bus' ? 0.75 : 1) * (ghost ? 0.6 : 1)); }
       if (t.path && this.rail[String(t.e.props.route)] && t.kind !== 'ferry' && t.kind !== 'silverline') this.consist(t, sc, sel, ghost);
-      else { const sx = t.kind === 'vessel' ? (Math.max(8, Number(t.e.props.length) || 20) / model.len) * sc : sc; this.E.set(pitch, (-t.hd * Math.PI) / 180, -bank); this.Q.setFromEuler(this.E); this.V.set(t.x, t.y, t.z); this.S.setScalar(sx * t.fade); this.M.compose(this.V, this.Q, this.S); this.b(t.model, ghost).add(this.M, t.color, t.seed, sel); }
+      else { const sx = t.kind === 'vessel' ? (shipLen(t) / model.len) * sc : sc; this.E.set(pitch, (-t.hd * Math.PI) / 180, -bank); this.Q.setFromEuler(this.E); this.V.set(t.x, t.y, t.z); if (t.kind === 'vessel') this.S.set(shipWidth(t, sx) * t.fade, sx * t.fade, sx * t.fade); else this.S.setScalar(sx * t.fade); this.M.compose(this.V, this.Q, this.S); this.b(t.model, ghost).add(this.M, t.color, t.seed, sel); }
       if ((t.kind === 'vessel' || t.kind === 'ferry') && this.wakeN < 128) { const v = t.kind === 'ferry' ? (t.path ? Math.abs(t.s1 - t.s0) / (t.T / 1000) : Math.hypot(t.x1 - t.x0, t.z1 - t.z0) / (t.T / 1000)) : t.speed; if (v > 1 && k < 1.01) { const L = model.len * sc * (t.kind === 'vessel' ? (Math.max(8, Number(t.e.props.length) || 20) / model.len) : 1); this.E.set(0, (-t.hd * Math.PI) / 180, 0); this.Q.setFromEuler(this.E); this.V.set(t.x, tide + 0.25, t.z); this.S.set(L * 1.5, 1, L * Math.min(6, 1.5 + v * 0.45)); this.M.compose(this.V, this.Q, this.S); this.wake.setMatrixAt(this.wakeN++, this.M); } }
     }
     for (const b of this.batch.values()) b.flush(); for (const a of [dp, dc]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.dotN * a.itemSize); a.needsUpdate = this.dotN > 0; } this.dots.geometry.setDrawRange(0, this.dotN); this.dots.visible = this.dotN > 0; for (const a of [tp, tc]) { a.clearUpdateRanges(); a.addUpdateRange(0, tn * a.itemSize); a.needsUpdate = tn > 0; } this.trailMesh.geometry.setDrawRange(0, tn); this.trailMesh.visible = tn > 0; this.wake.count = this.wakeN; this.wake.visible = this.wakeN > 0; this.wake.instanceMatrix.needsUpdate = this.wakeN > 0;

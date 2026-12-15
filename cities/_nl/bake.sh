@@ -42,6 +42,9 @@ sh $B/world.sh
 # every tree as the AHN measured it: its height and crown, from the 1 m surface and ground models (PDOK, CC0), in place of
 # OpenStreetMap's trees and the scatter in parks (about 600 squares of 1 km for the Amsterdam region, 2 minutes)
 "$PY" $NL/bomen.py "$G" "$OUT"
+# Amsterdam only: the street lights of the municipal register in place of the guessed ones, and its towers to come
+"$PY" $NL/maps_amsterdam.py lamps "$G" "$OUT"
+"$PY" $NL/maps_amsterdam.py future "$G" "$OUT"
 "$PY" $B/codec.py "$OUT"
 # the data layer beside the tiles: CBS and RIVM per neighbourhood, energy labels per neighbourhood, KEA climate maps
 "$PY" $NL/cbs.py
@@ -51,4 +54,6 @@ sh $B/world.sh
 "$PY" $NL/kea.py
 # venues, public art and markets for the City life layers (OpenStreetMap)
 "$PY" $NL/plekken.py "$G/osm/region.osm.pbf"
+# Amsterdam only: figures per neighbourhood and the live layers' file from the municipality's Maps Data
+"$PY" $NL/maps_amsterdam.py layer "$G"
 echo "$CITY baked into $OUT"

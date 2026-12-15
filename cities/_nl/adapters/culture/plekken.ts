@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { defineAdapter, localDate, localTime, type AdapterContext } from '../../../../server/src/core/adapter.ts';
 import { CITY_DIR } from '../../../../server/src/core/load.ts';
 import type { CityEvent, Entity } from '../../../../shared/model.ts';
+import { amsterdamMarkets } from '../civic/maps-amsterdam.ts';
 
 /**
  * Het stadsleven uit OpenStreetMap: zalen en podia (theaters, bioscopen, poppodia, musea, stadions, buurthuizen), kunst in
@@ -42,8 +43,10 @@ export default defineAdapter({
     d.venues.forEach(([name, kind, lat, lon, capacity], i) => ents.push({ id: `openstreetmap-plekken:v${i}`, kind: 'venue', source: 'openstreetmap-plekken', label: name, lat, lon, t, basis: 'observed', props: { kind, capacity: capacity ?? undefined } }));
     d.art.forEach(([name, artist, type, lat, lon], i) => ents.push({ id: `openstreetmap-plekken:a${i}`, kind: 'art', source: 'openstreetmap-plekken', label: name || 'Kunstwerk', lat, lon, t, basis: 'observed', props: { artist: artist || undefined, type: type || undefined } }));
     ctx.setEntities(ents);
-    const { day, date } = today(), evs: CityEvent[] = [];
+    // a market the municipal register has too comes from there (maps-amsterdam), with its own hours
+    const { day, date } = today(), evs: CityEvent[] = [], reg = amsterdamMarkets(), near = (lat: number, lon: number) => reg.some(([a, b]) => Math.abs(a - lat) < 0.003 && Math.abs(b - lon) < 0.005);
     d.markets.forEach(([name, oh, lat, lon], i) => {
+      if (near(lat, lon)) return;
       const h = oh && openToday(oh, day); if (!h) return;
       const start = localTime(`${date} ${h[0]}`)!, end = localTime(`${date} ${h[1]}`)!;
       evs.push({ id: `openstreetmap-plekken:m${i}:${date}`, kind: 'market', source: 'openstreetmap-plekken', title: name, detail: `Vandaag ${h[0]}–${h[1]}`, lat, lon, t: start, start, end, severity: 0, basis: 'scheduled', expires: end, props: { openingHours: oh } });

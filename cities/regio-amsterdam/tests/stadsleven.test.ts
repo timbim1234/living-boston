@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { openToday } from '../../_nl/adapters/culture/plekken.ts';
 import { wktMiddle } from '../../_nl/adapters/_gemeenten.ts';
+import { hours } from '../../_nl/adapters/civic/maps-amsterdam.ts';
 
 // het stadsleven uit cities/_nl: markten op hun dag, en een plek voor een bekendmaking
 describe('stadsleven', () => {
@@ -16,6 +17,12 @@ describe('stadsleven', () => {
     expect(openToday('Su[3] 12:00-18:00', 6)).toBeUndefined();
     expect(openToday('Mar-Dec Mo 09:00-15:00', 0)).toBeUndefined();
     expect(openToday('', 0)).toBeUndefined();
+  });
+  it('reads the market hours of the Amsterdam register', () => {
+    expect(hours('9.00-18.00 uur')).toEqual(['09:00', '18:00']);
+    expect(hours('12.00-18.00 uur')).toEqual(['12:00', '18:00']);
+    expect(hours('08:30 - 17:00')).toEqual(['08:30', '17:00']);
+    expect(hours('')).toBeUndefined();
   });
   it('puts a pin in the middle of a WKT shape', () => {
     expect(wktMiddle('POINT(4.9 52.37)')).toEqual({ lat: 52.37, lon: 4.9 });

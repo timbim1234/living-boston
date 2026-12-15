@@ -71,7 +71,7 @@ const words: Record<string, string> = {
   'None yet.': 'Nog geen.', 'Neighborhoods': 'Buurten',
   // tijd
   'Today': 'Vandaag', 'To come': 'Straks', 'Year': 'Jaar', 'The city in a year': 'De stad in een bepaald jaar',
-  'The city to come': 'De stad van straks', 'Show buildings that are approved or rising': 'Toon gebouwen die vergund of in aanbouw zijn', 'Back to today': 'Terug naar vandaag',
+  'The city to come': 'De stad van straks', 'Show buildings that are approved or rising': 'Toon gebouwen die gepland of in aanbouw zijn', 'Back to today': 'Terug naar vandaag',
   'A map of an earlier year': 'Een kaart van een eerder jaar', 'The ground in the past': 'De grond in het verleden', 'No earlier maps cover the place in view.': 'Er zijn geen oudere kaarten van deze plek.',
   'Light': 'Licht', 'Real time': 'Nu', 'Time of day for lighting': 'Tijd van de dag voor het licht', 'Preview: lighting only. Vehicles and events stay live.': 'Voorbeeld: alleen het licht. Voertuigen en gebeurtenissen blijven live.',
   'Season & weather preview': 'Seizoen en weer als voorbeeld', 'Actual': 'Echt', 'Spring': 'Lente', 'Summer': 'Zomer', 'Autumn': 'Herfst', 'Snow': 'Sneeuw', 'Rain': 'Regen', 'Fog': 'Mist',
@@ -117,6 +117,14 @@ const rules: Locale['rules'] = [
   [/^([\d.,]+) moving · (\d+) sources? live( · street cars simulated)?$/, (_m, n, s, c) => `${n} in beweging · ${s} ${s === '1' ? 'bron' : 'bronnen'} live${c ? ' · auto’s gesimuleerd' : ''}`],
   [/^-?\d+° · .+$|^(Clear|Cloudy|Fog|Rain|Snow|Sleet|Thunderstorm)( · .+)?$/, (m) => wx(m)],
   [/^by (.+)$/, 'door $1'],
+  // satellieten die overkomen
+  [/^(International Space Station|Tiangong space station|Hubble Space Telescope) (passes overhead unseen, |visible )(.+?)(, up to (\d+)° high)?$/,
+    (_m, sat, how, t, _u, deg) => `${({ 'International Space Station': 'Het ISS', 'Tiangong space station': 'Ruimtestation Tiangong', 'Hubble Space Telescope': 'De Hubble-telescoop' } as Record<string, string>)[sat]} ${how.startsWith('passes') ? `komt onzichtbaar over, ${t}` : `is te zien ${t}${deg ? `, tot ${deg}° hoog` : ''}`}`],
+  // de stad van straks (de gebouwen die gepland of in aanbouw zijn)
+  [/^(\d+) buildings: (\d+) approved in blue, (\d+) under construction in amber\. They stand among today's buildings, including any they will replace\. ?(.*)$/,
+    (_m, n, a, r, c) => `${n} gebouwen: ${a} gepland in blauw, ${r} in aanbouw in oranje. Ze staan tussen de gebouwen van nu, ook waar ze iets vervangen. ${c}`],
+  [/^ ?Buildings approved or rising · (.*)$/, ' Gebouwen gepland of in aanbouw · $1'],
+  [/^, (gepland|in aanbouw)(, ([\d.,]+) homes)?(, (.+))?$/, (_m, st, _h, n, _a, area) => `, ${st}${n ? `, ${n} woningen` : ''}${area ? `, ${area}` : ''}`],
   // tijd
   [/^(\d+) (min|h|d) ago$/, (_m, n, u) => `${n} ${u === 'h' ? 'uur' : u === 'd' ? (n === '1' ? 'dag' : 'dagen') : 'min'} geleden`],
   [/^· (.+) ago$/, '· $1 geleden'],

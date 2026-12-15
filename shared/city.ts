@@ -94,6 +94,9 @@ export interface City {
   newsletter?: { action: string; label: string; tag?: string; note?: string; credit?: [string, string] };
   /** a link back to an overview of several cities, shown before the title, such as { "label": "All cities", "url": "/cities" } */
   overview?: { label: string; url: string };
+  /** how much a ship or ferry may be drawn larger than it is so it stays visible from afar (1 is true to scale; the engine
+   *  allows 16, which suits a harbour seen from a distance and turns a canal boat into a liner in a city of canals) */
+  vessels?: { maxScale: number };
   /** false takes away the engine's own credit: "Part of Living World" under the title and in About, and "Built on Living Boston" in About */
   credit?: boolean;
 }
@@ -143,6 +146,7 @@ export function check(c: any, id: string): City {
   if (c.units !== undefined && c.units !== 'us' && c.units !== 'metric') bad('"units" is "us" or "metric"');
   if (c.locale !== undefined && !(typeof c.locale === 'string' && /^[a-z]{2,3}(-[A-Z]{2})?$/.test(c.locale))) bad('"locale" is a language tag such as "nl-NL"');
   if (c.overview !== undefined && (typeof c.overview?.label !== 'string' || !c.overview.label || typeof c.overview.url !== 'string' || !(/^\/(?!\/)/.test(c.overview.url) || web(c.overview.url)))) bad('"overview" needs a label and a url that is a path on this site or an https address');
+  if (c.vessels !== undefined && !(typeof c.vessels?.maxScale === 'number' && c.vessels.maxScale >= 1 && c.vessels.maxScale <= 16)) bad('"vessels" needs a maxScale from 1 to 16');
   if (c.by !== undefined && (typeof c.by?.name !== 'string' || !c.by.name || (c.by.url !== undefined && !web(c.by.url)))) bad('"by" needs a name, and its "url" must be an https address');
   if (c.home !== undefined && !web(c.home)) bad('"home" must be an https address');
   if (c.repo !== undefined && !web(c.repo)) bad('"repo" must be an https address');

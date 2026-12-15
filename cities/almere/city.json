@@ -12,6 +12,9 @@
     "label": "Alle steden",
     "url": "/steden"
   },
+  "vessels": {
+    "maxScale": 2
+  },
   "center": {
     "lat": 52.365,
     "lon": 5.215

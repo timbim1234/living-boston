@@ -6,7 +6,7 @@
   "region": "Aalsmeer, Amstelveen en Amsterdam",
   "description": "Aalsmeer, Amstelveen en Amsterdam in miniatuur, op de echte gegevens van nu: de bussen en de tram, de vliegtuigen boven Schiphol en het weer boven de Westeinderplassen en de stad.",
   "tz": "Europe/Amsterdam",
-  "units": "metric", "locale": "nl-NL", "overview": { "label": "Alle steden", "url": "/steden" },
+  "units": "metric", "locale": "nl-NL", "overview": { "label": "Alle steden", "url": "/steden" }, "vessels": { "maxScale": 2 },
   "center": { "lat": 52.262, "lon": 4.762 },
   "bounds": { "south": 52.1991, "west": 4.6593, "north": 52.435, "east": 4.99 },
   "sea": [52.19, 4.65, 52.44, 5.0],
@@ -83,6 +83,8 @@
       ["Klimaateffectatlas", "https://www.klimaateffectatlas.nl/"],
       ", ",
       ["PBL: RUDIFUN en Gebiedstegels", "https://www.pbl.nl/"],
+      ", ",
+      ["Gemeente Amsterdam, Maps Data", "https://maps.amsterdam.nl/open_geodata/"],
       ". De kaartlaag volgt ",
       ["Living Eindhoven", "https://github.com/jdungen/living-eindhoven"],
       " (MIT)."

@@ -214,5 +214,29 @@
     },
     "limitations": "Alleen evenementen met kaartverkoop via Ticketmaster. Zet TICKETMASTER_API_KEY om hem aan te zetten.",
     "adapter": "cities/_nl/adapters/culture/ticketmaster.ts"
+  },
+  {
+    "id": "maps-amsterdam",
+    "name": "Bouwplannen, werk, markten en cultuur van de gemeente Amsterdam",
+    "provider": "Gemeente Amsterdam, Maps Data",
+    "category": "civic",
+    "docs": "https://maps.amsterdam.nl/open_geodata/",
+    "endpoint": "https://maps.amsterdam.nl/open_geodata/geojson_lnglat.php (WONINGBOUWPLANNEN, STEDELIJKE_PROGRAMMERING, MARKTEN, KUNST_CULTUUR, MAATSCHAPPELIJKE_VZN, WANDKUNST), gebakken in cities/<stad>/static/stats/amsterdam.json door cities/_nl/bake/maps_amsterdam.py",
+    "dataType": "GeoJSON (WGS84): woningbouwplannen, het Uitvoeringsprogramma Stadsregie, markten met tijden per dag, ruimtes voor kunst en cultuur, buurtvoorzieningen, wandkunst",
+    "coverage": "De gemeente Amsterdam",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "geen: een gebakken bestand; de bake haalt de lagen eens per week opnieuw",
+    "updateFrequency": "per laag verschillend (woningbouwplannen per halfjaar, markten en voorzieningen bij wijziging); bij elke bake",
+    "observedLatency": null,
+    "license": "Gebruiksvoorwaarden Maps Data: vrij voor elk wettig doel, ook commercieel; bronvermelding op prijs gesteld (maps.amsterdam.nl/open_geodata/terms.php)",
+    "class": "static",
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-15",
+      "result": "1037 lopende woningbouwplannen, 406 werken (de lopende als werk aan de weg), 43 markten, 914 ruimtes voor kunst en cultuur, 341 buurtvoorzieningen, 226 kunstwerken aan gebouwen"
+    },
+    "limitations": "Alleen de gemeente Amsterdam. Een plan staat op een punt in zijn vlak. Werken van de Stadsregie hebben een kwartaal als begin en eind, geen dag.",
+    "adapter": "cities/_nl/adapters/civic/maps-amsterdam.ts"
   }
 ]
