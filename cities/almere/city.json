@@ -1,0 +1,128 @@
+{
+  "v": 1,
+  "id": "almere",
+  "name": "Almere",
+  "title": "Living Almere",
+  "region": "Almere, van Poort tot Hout",
+  "description": "Almere in miniatuur, op de echte gegevens van nu: de bussen en treinen, de vliegtuigen erboven en het weer boven het Weerwater en het IJmeer.",
+  "tz": "Europe/Amsterdam",
+  "units": "metric",
+  "locale": "nl-NL",
+  "overview": {
+    "label": "Alle steden",
+    "url": "/steden"
+  },
+  "center": {
+    "lat": 52.365,
+    "lon": 5.215
+  },
+  "bounds": {
+    "south": 52.2752,
+    "west": 5.0679,
+    "north": 52.4548,
+    "east": 5.3621
+  },
+  "air": {
+    "lat": 52.365,
+    "lon": 5.215,
+    "nm": 30
+  },
+  "transit": [],
+  "view": {
+    "open": {
+      "x": 394,
+      "z": -546,
+      "dist": 3600,
+      "az": 20,
+      "tilt": 30
+    },
+    "openPhone": {
+      "x": 394,
+      "z": -546,
+      "dist": 4800,
+      "az": 20,
+      "tilt": 32
+    }
+  },
+  "places": [
+    ["Stadscentrum", { "x": 394, "z": -746, "dist": 1400, "az": 20, "tilt": 36 }],
+    ["Station Almere Centrum", { "x": 292, "z": -1147, "dist": 900, "az": 20, "tilt": 38 }],
+    ["Esplanade en Weerwater", { "x": 401, "z": -301, "dist": 900, "az": 200, "tilt": 38 }],
+    ["Weerwater", { "x": 156, "z": 423, "dist": 2200, "az": 20, "tilt": 34 }],
+    ["Almere Haven", { "x": 333, "z": 2716, "dist": 1600, "az": 20, "tilt": 36 }],
+    ["Almere Buiten", { "x": 4282, "z": -3251, "dist": 1800, "az": 20, "tilt": 36 }],
+    ["Almere Poort", { "x": -4412, "z": 1837, "dist": 1800, "az": 20, "tilt": 36 }],
+    ["Noorderplassen", { "x": -2454, "z": -2950, "dist": 1600, "az": 20, "tilt": 36 }],
+    ["Almere Hout en Oosterwold", { "x": 6029, "z": -111, "dist": 2400, "az": 20, "tilt": 34 }],
+    ["Het hele kader", { "x": 0, "z": 0, "dist": 24000, "az": 0, "tilt": 50 }]
+  ],
+  "labels": {
+    "water": [
+      ["Weerwater", 156, 423, 12],
+      ["Gooimeer", -646, 5399, 14],
+      ["IJmeer", -8157, -3340, 14]
+    ]
+  },
+  "text": {
+    "picture": "Almere, van Poort tot Hout",
+    "searchHint": "Zoek een straat, buurt of plek",
+    "credits": [
+      "Kaart: OpenStreetMap-bijdragers, Overture Maps en open hoogtedata. ",
+      [
+        "Gebouwen: 3DBAG (TU Delft, 3DGI), CC BY 4.0",
+        "https://3dbag.nl/"
+      ],
+      ". ",
+      [
+        "Bomen: AHN (Rijkswaterstaat, waterschappen), CC0",
+        "https://www.ahn.nl/"
+      ],
+      ". ",
+      [
+        "Ondergrond: BGT (Kadaster), CC BY 4.0",
+        "https://www.kadaster.nl/zakelijk/registraties/basisregistraties/bgt"
+      ],
+      ". ",
+      [
+        "OV: OVapi en NDOV Loket",
+        "https://gtfs.ovapi.nl/"
+      ],
+      ". Kaartlagen: ",
+      [
+        "CBS Kerncijfers wijken en buurten",
+        "https://www.cbs.nl/nl-nl/reeksen/kerncijfers-wijken-en-buurten-2004-2025"
+      ],
+      " en ",
+      [
+        "RIVM Gezondheidsmonitor",
+        "https://www.rivm.nl/gezondheidsmonitors"
+      ],
+      " (CC BY 4.0), ",
+      [
+        "energielabels uit EP-Online (RVO)",
+        "https://www.ep-online.nl/"
+      ],
+      ", ",
+      [
+        "Klimaateffectatlas",
+        "https://www.klimaateffectatlas.nl/"
+      ],
+      ", ",
+      [
+        "PBL: RUDIFUN en Gebiedstegels",
+        "https://www.pbl.nl/"
+      ],
+      ". De kaartlaag volgt ",
+      [
+        "Living Eindhoven",
+        "https://github.com/jdungen/living-eindhoven"
+      ],
+      " (MIT)."
+    ],
+    "standing": "Een experiment van CityMaker Citylabs. Niet verbonden aan of goedgekeurd door de gemeente Almere of een databron. Niet bedoeld voor navigatie, veiligheid of reisbeslissingen."
+  },
+  "by": {
+    "name": "CityMaker Citylabs",
+    "url": "https://citymaker.nl"
+  }
+}

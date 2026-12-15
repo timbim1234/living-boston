@@ -1,7 +1,27 @@
 {
   "_": "De steden en regio's in het menu (npm run steden). tiles en data: waar de tegels en de geschiedenis van de stad staan; weggelaten zijn het web/public/city en data.",
   "steden": [
-    { "id": "regio-amsterdam", "status": "beta" },
-    { "id": "zwolle", "status": "beta", "tiles": ".geo/zwolle-tegels", "data": "data-zwolle" }
+    {
+      "id": "regio-amsterdam",
+      "status": "beta"
+    },
+    {
+      "id": "zwolle",
+      "status": "beta",
+      "tiles": ".geo/zwolle-tegels",
+      "data": "data-zwolle"
+    },
+    {
+      "id": "almere",
+      "status": "beta",
+      "tiles": ".geo/almere-tegels",
+      "data": "data-almere"
+    },
+    {
+      "id": "amersfoort",
+      "status": "beta",
+      "tiles": ".geo/amersfoort-tegels",
+      "data": "data-amersfoort"
+    }
   ]
 }

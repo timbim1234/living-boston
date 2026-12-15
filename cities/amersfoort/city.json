@@ -1,0 +1,129 @@
+{
+  "v": 1,
+  "id": "amersfoort",
+  "name": "Amersfoort",
+  "title": "Living Amersfoort",
+  "region": "Amersfoort en Leusden",
+  "description": "Amersfoort in miniatuur, op de echte gegevens van nu: de bussen en treinen, de vliegtuigen erboven en het weer boven de Eem en de binnenstad.",
+  "tz": "Europe/Amsterdam",
+  "units": "metric",
+  "locale": "nl-NL",
+  "overview": {
+    "label": "Alle steden",
+    "url": "/steden"
+  },
+  "center": {
+    "lat": 52.16,
+    "lon": 5.39
+  },
+  "bounds": {
+    "south": 52.0702,
+    "west": 5.2436,
+    "north": 52.2498,
+    "east": 5.5364
+  },
+  "air": {
+    "lat": 52.16,
+    "lon": 5.39,
+    "nm": 30
+  },
+  "transit": [],
+  "view": {
+    "open": {
+      "x": -137,
+      "z": 590,
+      "dist": 3600,
+      "az": 20,
+      "tilt": 30
+    },
+    "openPhone": {
+      "x": -137,
+      "z": 590,
+      "dist": 4800,
+      "az": 20,
+      "tilt": 32
+    }
+  },
+  "places": [
+    ["Binnenstad", { "x": -137, "z": 390, "dist": 1400, "az": 20, "tilt": 36 }],
+    ["Onze Lieve Vrouwetoren", { "x": -191, "z": 534, "dist": 600, "az": 20, "tilt": 38 }],
+    ["Koppelpoort", { "x": -321, "z": 111, "dist": 600, "az": 200, "tilt": 38 }],
+    ["Muurhuizen", { "x": -130, "z": 234, "dist": 600, "az": 20, "tilt": 38 }],
+    ["Mondriaanhuis", { "x": 27, "z": 590, "dist": 600, "az": 20, "tilt": 38 }],
+    ["Station Amersfoort Centraal", { "x": -1086, "z": 679, "dist": 1000, "az": 20, "tilt": 36 }],
+    ["De Nieuwe Stad", { "x": -683, "z": -111, "dist": 900, "az": 20, "tilt": 38 }],
+    ["Kamp Amersfoort", { "x": -1687, "z": 3084, "dist": 900, "az": 20, "tilt": 36 }],
+    ["Vathorst", { "x": 2977, "z": -3629, "dist": 2000, "az": 20, "tilt": 36 }],
+    ["Nieuwland", { "x": -881, "z": -4620, "dist": 2000, "az": 20, "tilt": 36 }],
+    ["Hoogland", { "x": -942, "z": -3028, "dist": 1800, "az": 20, "tilt": 36 }],
+    ["Leusden", { "x": 1974, "z": 3841, "dist": 2000, "az": 20, "tilt": 36 }],
+    ["Het hele kader", { "x": 0, "z": 0, "dist": 24000, "az": 0, "tilt": 50 }]
+  ],
+  "labels": {
+    "water": [
+      ["Eem", -3660, -2538, 10]
+    ]
+  },
+  "text": {
+    "picture": "Amersfoort en Leusden",
+    "searchHint": "Zoek een straat, buurt of plek",
+    "credits": [
+      "Kaart: OpenStreetMap-bijdragers, Overture Maps en open hoogtedata. ",
+      [
+        "Gebouwen: 3DBAG (TU Delft, 3DGI), CC BY 4.0",
+        "https://3dbag.nl/"
+      ],
+      ". ",
+      [
+        "Bomen: AHN (Rijkswaterstaat, waterschappen), CC0",
+        "https://www.ahn.nl/"
+      ],
+      ". ",
+      [
+        "Ondergrond: BGT (Kadaster), CC BY 4.0",
+        "https://www.kadaster.nl/zakelijk/registraties/basisregistraties/bgt"
+      ],
+      ". ",
+      [
+        "OV: OVapi en NDOV Loket",
+        "https://gtfs.ovapi.nl/"
+      ],
+      ". Kaartlagen: ",
+      [
+        "CBS Kerncijfers wijken en buurten",
+        "https://www.cbs.nl/nl-nl/reeksen/kerncijfers-wijken-en-buurten-2004-2025"
+      ],
+      " en ",
+      [
+        "RIVM Gezondheidsmonitor",
+        "https://www.rivm.nl/gezondheidsmonitors"
+      ],
+      " (CC BY 4.0), ",
+      [
+        "energielabels uit EP-Online (RVO)",
+        "https://www.ep-online.nl/"
+      ],
+      ", ",
+      [
+        "Klimaateffectatlas",
+        "https://www.klimaateffectatlas.nl/"
+      ],
+      ", ",
+      [
+        "PBL: RUDIFUN en Gebiedstegels",
+        "https://www.pbl.nl/"
+      ],
+      ". De kaartlaag volgt ",
+      [
+        "Living Eindhoven",
+        "https://github.com/jdungen/living-eindhoven"
+      ],
+      " (MIT)."
+    ],
+    "standing": "Een experiment van CityMaker Citylabs. Niet verbonden aan of goedgekeurd door de gemeenten Amersfoort of Leusden of een databron. Niet bedoeld voor navigatie, veiligheid of reisbeslissingen."
+  },
+  "by": {
+    "name": "CityMaker Citylabs",
+    "url": "https://citymaker.nl"
+  }
+}

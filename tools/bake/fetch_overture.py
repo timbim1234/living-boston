@@ -25,8 +25,13 @@ lo, hi, slo, shi = c.execute(
 print(f'clip extent lon {lo:.3f}..{hi:.3f} lat {slo:.3f}..{shi:.3f}; frame {W}..{E} {S}..{N}', flush=True)
 n = c.execute(f"select count(*) from '{out}/building.parquet'").fetchone()[0]
 assert n > 300, f'overture clip has only {n} buildings'
-# Every clipped building must fall inside the frame. A clip of some other place fails here: its
-# buildings sit outside and the bake would silently draw nothing.
-assert lo >= W - 0.02 and hi <= E + 0.02 and slo >= S - 0.02 and shi <= N + 0.02, \
-    f'clip is not inside the bake frame: clip {lo:.3f}..{hi:.3f} / {slo:.3f}..{shi:.3f} vs frame {W}..{E} / {S}..{N}'
+# The clipped buildings must sit in the frame. A clip of some other place fails here: its buildings sit
+# outside and the bake would silently draw nothing. Judged on the middles, and a few may stray: one bad
+# polygon (a 1.5 km "roof" in Overture at Amersfoort) must not stop a bake whose clip is right.
+out_n = c.execute(
+    f"select count(*) from (select ST_Centroid(ST_GeomFromWKB(wkb)) p from '{out}/building.parquet') "
+    f"where ST_X(p) < {W - 0.02} or ST_X(p) > {E + 0.02} or ST_Y(p) < {S - 0.02} or ST_Y(p) > {N + 0.02}").fetchone()[0]
+assert out_n <= n * 0.01, \
+    f'clip is not inside the bake frame: {out_n} of {n} buildings outside; clip {lo:.3f}..{hi:.3f} / {slo:.3f}..{shi:.3f} vs frame {W}..{E} / {S}..{N}'
+if out_n: print(f'{out_n} buildings with their middle outside the frame, ignored by the check', flush=True)
 print(f'{n} buildings inside the frame', flush=True)
