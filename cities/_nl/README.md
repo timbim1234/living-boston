@@ -108,6 +108,17 @@ plaats van de puntenwolk. De bomen blijven abstracte bollen en kegels in de gewo
 en kroonbreedte zijn gemeten. Een smalle, hoge kroon wordt een conifeer. Alleen de gevonden bomen worden bewaard
 (`.geo/<stad>/ahn-bomen/`), niet de rasters. De straatlantaarns in de boomtegels blijven staan.
 
+## Lantaarnpalen en gevelborden
+
+Elke lamp in de boomtegels (`t/`) krijgt dichtbij een ronde mast met een paaltop-armatuur (zo maakt de richting niet uit); het glas
+gaat 's avonds aan. In Amsterdam zijn dat de masten uit Openbare verlichting (`maps_amsterdam.py lamps`), elders de lampen uit OSM en
+langs verlichte straten. Er hoeft niets voor opnieuw gebakken te worden.
+
+Een logo of naam op een gevel zet je in `city.json` onder `signs`, met het plaatje in de `static/` map van de stad:
+`{ "image": "/gevels/logo.svg", "lat": …, "lon": …, "facing": 185, "width": 12, "up": 8.5, "glow": true }`. `lat`/`lon` liggen op de
+gevel (de BAG-omtrek), `facing` is de kompasrichting waar de gevel naar kijkt, `up` de hoogte van het midden boven het maaiveld.
+Regio Amsterdam heeft het CityMaker-logo op de tweede verdieping van KNSM-laan 75.
+
 ## Kaartlagen
 
 De knop **Kleur de kaart op** (sneltoets `K`) kleurt de buurten of de gebouwen naar een cijfer, in de stijl van de

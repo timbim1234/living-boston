@@ -57,3 +57,30 @@ export const lampMaterial = new THREE.ShaderMaterial({
   vertexShader: COMMON_VERT + `uniform float uPx; varying float vA; void main(){ vec4 w=modelMatrix*vec4(position.xyz,1.); w.y+=7.5; vec4 mv=viewMatrix*w; gl_Position=projectionMatrix*mv; float s=2.4/(uPx*-mv.z); gl_PointSize=clamp(s,1.6,22.); vA=min(1.,s/1.6); }`,
   fragmentShader: `precision highp float; uniform float uLamps; varying float vA; void main(){ vec2 p=gl_PointCoord*2.-1.; float d=dot(p,p); if(d>1.) discard; gl_FragColor=vec4(vec3(1.,.70,.40)*(exp(-d*5.)*1.2+exp(-d*28.)*3.2)*uLamps*vA,1.); }`,
 });
+
+/* Street lamp posts under the lamps' glow: a slim mast with a lantern on top, one per lamp in the tile's `l` list. Round all
+   the way up, so which way a post faces does not matter; the lantern's glass lights up with the lamps. Drawn only close by. */
+const POLE_V = /* glsl */ `
+attribute vec4 inst; attribute float part; varying vec3 vW; varying vec3 vN; varying float vP;
+void main(){
+  vec3 I=inst.xyz*32767.; vN=normal; vP=part;
+  vec4 w=modelMatrix*vec4(I*.0625+position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
+export const poleMaterial = new THREE.ShaderMaterial({
+  uniforms: { ...U }, vertexShader: COMMON_VERT + POLE_V,
+  fragmentShader: COMMON_FRAG + /* glsl */ `varying vec3 vW; varying vec3 vN; varying float vP;
+void main(){ REFLCLIP vec3 N=normalize(vN); vec3 alb=mix(vec3(.045,.05,.05),vec3(.07,.075,.075),step(.5,vP)); alb=mix(alb,vec3(.86,.89,.93),uSnow*smoothstep(.6,.9,N.y)*.7);
+  vec3 c=lit(alb,N,vW,1.)+vec3(1.,.70,.40)*uLamps*step(1.5,vP)*2.6; if(uXray>.01) c=mix(c,c*.25,uXray); gl_FragColor=vec4(fog(c,vW,cameraPosition),1.); }`,
+});
+export const poleDepth = new THREE.ShaderMaterial({ uniforms: { ...U }, vertexShader: COMMON_VERT + POLE_V, fragmentShader: 'precision highp float; void main(){}', colorWrite: false });
+/** a mast of 7.2 m with a round lantern on top, its glass around the lamp's glow (lampMaterial, 7.5 m); `part` 0 mast, 1 lantern, 2 its glass */
+export function poleGeometry(): THREE.BufferGeometry {
+  const parts: [THREE.BufferGeometry, number][] = [];
+  const mast = new THREE.CylinderGeometry(0.06, 0.09, 7.2, 8, 1, true); mast.translate(0, 3.6, 0); parts.push([mast, 0]);
+  const foot = new THREE.CylinderGeometry(0.13, 0.15, 0.7, 8, 1, true); foot.translate(0, 0.35, 0); parts.push([foot, 0]);
+  const collar = new THREE.CylinderGeometry(0.2, 0.08, 0.12, 10); collar.translate(0, 7.26, 0); parts.push([collar, 1]);
+  const glass = new THREE.CylinderGeometry(0.21, 0.19, 0.36, 10, 1, true); glass.translate(0, 7.5, 0); parts.push([glass, 2]);
+  const cap = new THREE.ConeGeometry(0.3, 0.22, 10); cap.translate(0, 7.79, 0); parts.push([cap, 1]);
+  const pos: number[] = [], nor: number[] = [], part: number[] = [];
+  for (const [g0, k] of parts) { const g = g0.index ? g0.toNonIndexed() : g0, p = g.getAttribute('position'), n = g.getAttribute('normal'); for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); part.push(k); } }
+  const r = new THREE.BufferGeometry(); r.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); r.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); r.setAttribute('part', new THREE.Float32BufferAttribute(part, 1)); return r;
+}

@@ -7,6 +7,7 @@
   "description": "Aalsmeer, Amstelveen en Amsterdam in miniatuur, op de echte gegevens van nu: de bussen en de tram, de vliegtuigen boven Schiphol en het weer boven de Westeinderplassen en de stad.",
   "tz": "Europe/Amsterdam",
   "units": "metric", "locale": "nl-NL", "overview": { "label": "Alle steden", "url": "/steden" }, "vessels": { "maxScale": 2 },
+  "signs": [{ "image": "/gevels/citymaker-logo.svg", "lat": 52.377330, "lon": 4.937860, "facing": 215, "width": 12, "up": 8.5, "glow": true }],
   "center": { "lat": 52.262, "lon": 4.762 },
   "bounds": { "south": 52.1991, "west": 4.6593, "north": 52.435, "east": 4.99 },
   "sea": [52.19, 4.65, 52.44, 5.0],

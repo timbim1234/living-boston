@@ -29,6 +29,8 @@ const city: Plugin = {
     return html.replaceAll('%CITY_TITLE%', esc(CITY.title)).replaceAll('%CITY_NAME%', esc(CITY.name)).replaceAll('%CITY_REGION%', esc(CITY.region)).replaceAll('%CITY_DESC%', esc(CITY.description)).replaceAll('%CITY_PICTURE%', esc(CITY.text?.picture ?? CITY.title)).replaceAll('%CITY_LD%', () => ld).replaceAll('%CITY_BY%', () => (by ? `<p>${by}</p>` : '')).replaceAll('%CITY_BOOT%', boot);
   },
   configureServer(s) {
+    // the city file is inlined above, so a change to it restarts this server (and not the data server, which reads it once)
+    const file = join(cityDir, 'city.json'); s.watcher.add(file); s.watcher.on('change', (f) => { if (normalize(f) === normalize(file)) void s.restart(); });
     // the baked tiles, kept gzipped on disk
     s.middlewares.use('/city', (req, res, next) => {
       const p = join(tiles, (req.url ?? '').split('?')[0]);

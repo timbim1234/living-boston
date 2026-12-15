@@ -97,6 +97,10 @@ export interface City {
   /** how much a ship or ferry may be drawn larger than it is so it stays visible from afar (1 is true to scale; the engine
    *  allows 16, which suits a harbour seen from a distance and turns a canal boat into a liner in a city of canals) */
   vessels?: { maxScale: number };
+  /** pictures on facades, such as a name or logo: `image` a path on this site (an SVG or PNG in the city's static folder), at lat/lon
+   *  on the facade's face, `facing` the compass bearing the facade looks towards (180 is south), `width` in metres (the height follows
+   *  the picture), `up` the metres from the ground to its middle; `glow` lights it after dark */
+  signs?: { image: string; lat: number; lon: number; facing: number; width: number; up: number; glow?: boolean }[];
   /** false takes away the engine's own credit: "Part of Living World" under the title and in About, and "Built on Living Boston" in About */
   credit?: boolean;
 }
@@ -147,6 +151,7 @@ export function check(c: any, id: string): City {
   if (c.locale !== undefined && !(typeof c.locale === 'string' && /^[a-z]{2,3}(-[A-Z]{2})?$/.test(c.locale))) bad('"locale" is a language tag such as "nl-NL"');
   if (c.overview !== undefined && (typeof c.overview?.label !== 'string' || !c.overview.label || typeof c.overview.url !== 'string' || !(/^\/(?!\/)/.test(c.overview.url) || web(c.overview.url)))) bad('"overview" needs a label and a url that is a path on this site or an https address');
   if (c.vessels !== undefined && !(typeof c.vessels?.maxScale === 'number' && c.vessels.maxScale >= 1 && c.vessels.maxScale <= 16)) bad('"vessels" needs a maxScale from 1 to 16');
+  if (c.signs !== undefined && !(Array.isArray(c.signs) && c.signs.every((g: any) => typeof g?.image === 'string' && /^\/(?!\/)[\w./-]+$/.test(g.image) && !g.image.includes('..') && num(g.lat, b.south, b.north) && num(g.lon, b.west, b.east) && num(g.facing, 0, 360) && num(g.width, 0.2, 200) && num(g.up, 0, 600) && (g.glow === undefined || typeof g.glow === 'boolean')))) bad('"signs" is a list of { image (a path on this site), lat, lon (inside "bounds"), facing (0-360), width (metres), up (metres), glow? }');
   if (c.by !== undefined && (typeof c.by?.name !== 'string' || !c.by.name || (c.by.url !== undefined && !web(c.by.url)))) bad('"by" needs a name, and its "url" must be an https address');
   if (c.home !== undefined && !web(c.home)) bad('"home" must be an https address');
   if (c.repo !== undefined && !web(c.repo)) bad('"repo" must be an https address');
