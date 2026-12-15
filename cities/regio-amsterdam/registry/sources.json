@@ -20,7 +20,7 @@
       "at": "2026-12-14",
       "result": "HTTP 200, 400 kB of protobuf, 2,890 vehicles in the country and 92 inside the bounds (GVB tram 25, Connexxion, R-net, Arriva)"
     },
-    "limitations": "Vehicles carry no heading or speed. Trains are in a separate feed (trainUpdates.pb) and are not drawn. Lines are not baked, so vehicles are not snapped to their routes.",
+    "limitations": "Vehicles carry no heading or speed. Trains are not in this feed (NS does not publish positions to OVapi). Lines are not baked, so vehicles are not snapped to their routes. The stops in the frame are kept from the static GTFS for ovapi-storingen.",
     "adapter": "cities/_nl/adapters/transit/ovapi.ts"
   },
   {
@@ -174,7 +174,7 @@
     "category": "culture",
     "docs": "https://wiki.openstreetmap.org/wiki/Key:opening_hours",
     "endpoint": "cities/<stad>/static/stats/plekken.json (gebakken uit het OSM-extract door cities/_nl/bake/plekken.py)",
-    "dataType": "JSON: zalen en podia, kunstwerken, markten met openingstijden",
+    "dataType": "JSON: zalen en podia, kunstwerken, markten met openingstijden; ook trein-, metro- en sneltramstations (railway=station/halt)",
     "coverage": "Het kader, uit het OSM-extract van de bake",
     "auth": "none",
     "pricing": "free",
@@ -238,5 +238,125 @@
     },
     "limitations": "Alleen de gemeente Amsterdam. Een plan staat op een punt in zijn vlak. Werken van de Stadsregie hebben een kwartaal als begin en eind, geen dag.",
     "adapter": "cities/_nl/adapters/civic/maps-amsterdam.ts"
+  },
+  {
+    "id": "ndw-verkeer",
+    "name": "Ongevallen, pech, files en afsluitingen",
+    "provider": "Nationaal Dataportaal Wegverkeer (NDW)",
+    "category": "roads",
+    "docs": "https://docs.ndw.nu/",
+    "endpoint": "https://opendata.ndw.nu/actueel_beeld.xml.gz",
+    "dataType": "DATEX II (XML, gzip): actueel beeld, veiligheidsgerelateerde meldingen (SRTI) en tijdelijke afsluitingen, met coördinaten en de lijn van de weg",
+    "coverage": "Nederland; geknipt op het kader",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "geen gepubliceerde limiet; de bestanden worden elke minuut vernieuwd, deze bron vraagt ze elke 2 minuten",
+    "updateFrequency": "minuten",
+    "observedLatency": null,
+    "license": "NDW open data, vrij te gebruiken met bronvermelding",
+    "class": "live",
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-15",
+      "result": "HTTP 200, 220 kB + 25 kB + 77 kB gzip; in het Amsterdamse kader 28 situaties (stilstaande voertuigen, rijstrookafsluitingen, een omleiding)"
+    },
+    "limitations": "Vooral rijkswegen en provinciale wegen; stadsstraten staan in ndw-werkzaamheden. Per situatie één gebeurtenis.",
+    "adapter": "cities/_nl/adapters/roads/ndw-situaties.ts"
+  },
+  {
+    "id": "ndw-brugopeningen",
+    "name": "Bruggen die opengaan",
+    "provider": "Nationaal Dataportaal Wegverkeer (NDW), planning brugopeningen",
+    "category": "water",
+    "docs": "https://docs.ndw.nu/",
+    "endpoint": "https://opendata.ndw.nu/planningsfeed_brugopeningen.xml.gz",
+    "dataType": "DATEX II (XML, gzip): geplande opening per beweegbare brug, met begin en eind",
+    "coverage": "Nederland; geknipt op het kader",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "geen gepubliceerde limiet; elke 5 minuten",
+    "updateFrequency": "minuten",
+    "observedLatency": null,
+    "license": "NDW open data, vrij te gebruiken met bronvermelding",
+    "class": "scheduled",
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-15",
+      "result": "HTTP 200, 120 kB gzip; in het Amsterdamse kader 499 openingen gepland, 67 in de komende twee uur"
+    },
+    "limitations": "Alleen bruggen die hun openingen aan het NDW melden; de naam van de brug staat er niet in, alleen een RIS-code en de plek.",
+    "adapter": "cities/_nl/adapters/roads/ndw-situaties.ts"
+  },
+  {
+    "id": "ndw-werkzaamheden",
+    "name": "Wegwerkzaamheden en evenementen",
+    "provider": "Nationaal Dataportaal Wegverkeer (NDW), planningsfeed uit Melvin (wegbeheerders en gemeenten)",
+    "category": "roads",
+    "docs": "https://docs.ndw.nu/",
+    "endpoint": "https://opendata.ndw.nu/planningsfeed_wegwerkzaamheden_en_evenementen.xml.gz",
+    "dataType": "DATEX II (XML, gzip, uitgepakt ca. 160 MB): werkzaamheden, afsluitingen en evenementen (markten, sport, festivals) met periodes",
+    "coverage": "Nederland; geknipt op het kader",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "geen gepubliceerde limiet; elk uur",
+    "updateFrequency": "minuten",
+    "observedLatency": null,
+    "license": "NDW open data, vrij te gebruiken met bronvermelding",
+    "class": "scheduled",
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-15",
+      "result": "HTTP 200, 12,5 MB gzip, 42.709 records; in het Amsterdamse kader 253 werken nu of de komende 3 dagen en enkele evenementen (o.a. een voetbalwedstrijd); inlezen ca. 2 s"
+    },
+    "limitations": "Alleen wat wegbeheerders in Melvin zetten; evenementen hebben vaak geen naam, alleen een soort en de gemeente.",
+    "adapter": "cities/_nl/adapters/roads/ndw-situaties.ts"
+  },
+  {
+    "id": "ovapi-storingen",
+    "name": "Storingen en wijzigingen in het ov",
+    "provider": "OVapi (Stichting OpenGeo), meldingen van de vervoerders via NDOV Loket",
+    "category": "transit",
+    "docs": "https://gtfs.ovapi.nl/README",
+    "endpoint": "https://gtfs.ovapi.nl/nl/alerts.pb",
+    "dataType": "GTFS-realtime ServiceAlerts; de plek van de haltes uit de statische GTFS (stops.txt)",
+    "coverage": "Nederland; meldingen met een halte in het kader",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "usage policy: zeg wie je bent in de User-Agent; elke 5 minuten",
+    "updateFrequency": "minuten",
+    "observedLatency": null,
+    "license": "OVapi: vrij te gebruiken, zonder garantie, niet namens de vervoerders",
+    "class": "live",
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-15",
+      "result": "HTTP 200, 310 kB, 499 meldingen in het land (o.a. 'Metro 53 rijdt niet', verplaatste haltes)"
+    },
+    "limitations": "Alleen bus, tram en metro; NS-storingen vragen een sleutel van de NS. Een melding komt op de eerste halte in het kader die ze noemt.",
+    "adapter": "cities/_nl/adapters/transit/ovapi.ts"
+  },
+  {
+    "id": "meteoalarm",
+    "name": "Weerwaarschuwingen",
+    "provider": "KNMI en Rijkswaterstaat, via MeteoAlarm (EUMETNET); de provincie via de Locatieserver van PDOK",
+    "category": "weather",
+    "docs": "https://meteoalarm.org",
+    "endpoint": "https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-netherlands",
+    "dataType": "Atom met CAP-velden: gebied, soort, ernst, begin en eind",
+    "coverage": "Nederland per provincie (en het IJsselmeergebied)",
+    "auth": "none",
+    "pricing": "free",
+    "rateLimit": "geen gepubliceerde limiet; elke 10 minuten",
+    "updateFrequency": "minuten",
+    "observedLatency": null,
+    "license": "MeteoAlarm: voorwaarden gelijk aan CC BY 4.0, met bronvermelding",
+    "class": "live",
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-15",
+      "result": "HTTP 200, 28 kB; code geel voor wind in Delfzijl en Harlingen, verder groen"
+    },
+    "limitations": "Per provincie, niet per stad; code groen blijft weg. De oude RSS van het KNMI staat stil sinds 2023.",
+    "adapter": "cities/_nl/adapters/env/meteoalarm.ts"
   }
 ]

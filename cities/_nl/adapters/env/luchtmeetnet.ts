@@ -12,7 +12,8 @@ import { readings } from '../../../../server/src/adapters/env/_readings.ts';
  */
 const LMN = 'https://api.luchtmeetnet.nl/open_api';
 type Station = { name: string; lat: number; lon: number; type: string };
-async function stations(ctx: AdapterContext): Promise<string[]> {
+/** The stations in the frame, and whether the place of every station is known (so an empty list is the answer, not a gap). */
+async function stations(ctx: AdapterContext): Promise<{ inFrame: string[]; complete: boolean }> {
   let all = ctx.cacheGet<string[]>('all');
   if (!all) {
     all = [];
@@ -31,7 +32,7 @@ async function stations(ctx: AdapterContext): Promise<string[]> {
       ctx.cacheSet('st:' + nr, { name: d.location, lat, lon, type: d.type }, 7 * 864e5);
     } catch { /* volgende ronde opnieuw */ }
   }
-  return all.filter((nr) => { const st = ctx.cacheGet<Station>('st:' + nr); return st && inBounds(st.lat, st.lon); });
+  return { inFrame: all.filter((nr) => { const st = ctx.cacheGet<Station>('st:' + nr); return st && inBounds(st.lat, st.lon); }), complete: all.every((nr) => ctx.cacheGet<Station>('st:' + nr)) };
 }
 const NAME: Record<string, string> = { PM25: 'PM2,5', PM10: 'PM10', NO2: 'NO₂', O3: 'Ozon', NO: 'NO', FN: 'Roet', SO2: 'SO₂', CO: 'CO', NH3: 'Ammoniak' };
 const TYPE: Record<string, string> = { Traffic: 'Verkeersstation', Regional: 'Regionaal station', Municipal: 'Stadsstation', Industrial: 'Industriestation', Other: 'Meetstation' };
@@ -45,7 +46,10 @@ export default defineAdapter({
   staleAfterMs: 4 * 3600e3,
   async poll(ctx) {
     const now = Date.now(), q = `start=${iso(now - 4 * 3600e3)}&end=${iso(now)}&order_by=timestamp_measured&order_direction=desc`, out: Entity[] = [];
-    for (const nr of await stations(ctx)) {
+    const { inFrame, complete } = await stations(ctx);
+    // geen officieel meetstation in het kader (Zwolle, Amersfoort): dat is een antwoord, geen storing
+    if (!inFrame.length && complete) { ctx.log('geen meetstation van Luchtmeetnet in het kader'); ctx.setEntities([]); return; }
+    for (const nr of inFrame) {
       try {
         const st = ctx.cacheGet<Station>('st:' + nr)!;
         const m = (await ctx.json(`${LMN}/measurements?station_number=${nr}&${q}`)).data ?? [], latest = new Map<string, any>();

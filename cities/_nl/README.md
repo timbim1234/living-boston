@@ -122,7 +122,7 @@ komen uit [Living Eindhoven](https://github.com/jdungen/living-eindhoven) (MIT).
 | `bake/labels_buurt.py` | idem | per buurt: woningen met label, aandeel A of beter, aandeel E/F/G |
 | `bake/rudifun.py` | PBL: RUDIFUN 2026 en de Gebiedstegels, per buurt (het bestand in de Citylabs-repo, `data/gebiedstegels-pbl/`, of `RUDIFUN_CSV`) | Karakter: wijktype, stedelijkheid, mediaan bouwjaar. Ruimte: FSI, GSI, OSR, bouwlagen, MXI, woningen per hectare |
 | `bake/kea.py` | Klimaateffectatlas (WMS van de landelijke atlas) | `static/stats/kea/*.png`: hitte-eiland, gevoelstemperatuur, afstand tot koelte, overstromingskans, bodemdaling |
-| `bake/plekken.py` | OpenStreetMap (het regio-extract) | `static/stats/plekken.json`: zalen, kunst in de openbare ruimte en markten voor de lagen onder Stadsleven |
+| `bake/plekken.py` | OpenStreetMap (het regio-extract) | `static/stats/plekken.json`: zalen, kunst in de openbare ruimte en markten voor de lagen onder Stadsleven, en de trein-, metro- en sneltramstations |
 | `bake/maps_amsterdam.py` | Gemeente Amsterdam, Maps Data (alleen als Amsterdam in het kader ligt) | `lamps`: de echte lantaarnpalen in de boomtegels; `future`: de geplande en rijzende hoogbouw als gebouwen van straks; `layer`: functiemix, route naar aardgasvrij en woningbouwplannen per buurt, en `static/stats/amsterdam.json` voor de adapter |
 
 Een aandeel energielabels is een aandeel van de woningen **met** een label: niet elke woning heeft er een.
@@ -131,10 +131,24 @@ Een aandeel energielabels is een aandeel van de woningen **met** een label: niet
 
 | Adapter | Bron | Op de kaart |
 |---|---|---|
-| `adapters/transit/ovapi.ts` | OVapi (GTFS-realtime voor heel Nederland) | bussen, trams en treinen in het kader |
+| `adapters/transit/ovapi.ts` | OVapi (GTFS-realtime voor heel Nederland) | bussen, trams en metro's in het kader (treinen staan niet bij OVapi); als `ovapi-storingen` ook de meldingen van de vervoerders, op de eerste halte in het kader |
 | `adapters/env/luchtmeetnet.ts` | Luchtmeetnet (RIVM, GGD, provincies) | de meetstations in het kader (die zoekt de feed zelf op), met de luchtkwaliteitsindex |
 | `adapters/roads/laden-parkeren.ts` | NDW DOT-NL en het Nationaal Parkeerregister (RDW) | openbare laadpunten (één per 250 m plus alle snelladers) en parkeergarages met vrije plaatsen; een garage zonder punt wordt herkend aan de gemeenten uit `static/stats/buurten.json` |
 | `adapters/transit/deelmobiliteit.ts` | Dashboard Deelmobiliteit (CROW) | deelfietsen en deelscooters, geteld per vak van 250 m |
+| `adapters/roads/ndw-situaties.ts` | NDW open data (DATEX II) | `ndw-verkeer`: ongevallen, pech, files en afsluitingen van nu; `ndw-brugopeningen`: bruggen die de komende twee uur opengaan; `ndw-werkzaamheden`: wegwerkzaamheden en evenementen (markt, sport, festival) uit de landelijke planning, met de lijn van de weg |
+| `adapters/env/meteoalarm.ts` | KNMI en Rijkswaterstaat via MeteoAlarm; de provincie via PDOK | weerwaarschuwingen code geel, oranje en rood voor de provincie (en het IJsselmeergebied) |
+
+Landelijke bestanden (NDW, OVapi) worden gedeeld door de steden op één machine (`adapters/_gedeeld.ts`, een map in de
+tijdelijke map van het systeem): met het stedenmenu haalt de eerste stad een bestand op en lezen de andere het van schijf.
+Zonder dat stuurden NDW en OVapi een 429 terug op vier processen die hetzelfde vroegen. De stations (trein, metro, sneltram)
+komen uit OpenStreetMap via `bake/plekken.py`.
+
+Lagen die nog leeg blijven, en waarom: **Treinen** (NS geeft posities alleen met een sleutel van de NS API),
+**Openbare webcams** (geen open bron), **Grondwaterputten** en **Boeien, getij en stroming** (BRO en Rijkswaterstaat
+Waterinfo: nog te koppelen), **Gemeten snelheden** en **Fiets- en verkeerstellers** (NDW-reistijden en -intensiteiten: nog te
+koppelen), **Ongevallen in het verleden** (BRON van Rijkswaterstaat, jaarlijks: nog te bakken), **Concerten** en **Musea**
+(Ticketmaster vraagt een sleutel), **Openbare vergaderingen** (Open Raadsinformatie: nog te koppelen), **Storingen en
+waterleidingen** en **Gepubliceerde veiligheidsmeldingen** (geen open live bron).
 
 De laatste drie komen uit Living Eindhoven en zijn hier op het kader en in het Nederlands gezet.
 

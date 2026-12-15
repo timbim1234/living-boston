@@ -83,8 +83,9 @@ export async function initStats(host: Host) {
   const digits = () => cur().ind?.digits ?? 0;
   const kinds = () => cur().ind?.classes;
   /** a value as the panel says it: a kind by its name, a number with its unit */
-  const say = (v: number | null, ind = cur().ind) => v == null ? 'geen cijfer' : ind?.classes ? cap(ind.classes[v]?.[0] ?? '') : `${fmt(v, st.mode === 'change', ind?.digits)} ${st.mode === 'change' ? '%' : ind?.unit ?? ''}`.trim();
-  const fmt = (v: number | null, signed = false, dg = digits()) => v == null ? 'geen cijfer' : (signed && v > 0 ? '+' : '') + v.toLocaleString('nl-NL', { minimumFractionDigits: 0, maximumFractionDigits: st.mode === 'change' ? 1 : dg });
+  const say = (v: number | null, ind = cur().ind) => v == null ? 'geen cijfer' : ind?.classes ? cap(ind.classes[v]?.[0] ?? '') : `${fmt(v, st.mode === 'change', ind?.digits, ind?.id)} ${st.mode === 'change' ? '%' : ind?.unit ?? ''}`.trim();
+  /** a year (bouwjaar) is written without the thousands dot */
+  const fmt = (v: number | null, signed = false, dg = digits(), id = cur()?.ind?.id ?? '') => v == null ? 'geen cijfer' : (signed && v > 0 ? '+' : '') + v.toLocaleString('nl-NL', { minimumFractionDigits: 0, maximumFractionDigits: st.mode === 'change' ? 1 : dg, useGrouping: !(st.mode !== 'change' && /jaar/i.test(id)) });
   const stops = () => { const ch = chOf(st.key); return st.mode === 'change' && !oneWay ? DIV : ['#F7F8FB', ch.c, ch.s, mixHex(ch.s, '#484450', 0.45)]; };
   const haveYears = (id: string) => { if (!d) return []; const cover = d.years.map((_, k) => d!.v[id][k].filter((v) => v != null).length), best = Math.max(...cover); return d.years.filter((_, k) => cover[k] > 0 && cover[k] >= best * 0.6); };
   const latest = (id: string) => { const hy = haveYears(id); return hy.length ? d!.v[id][d!.years.indexOf(hy[hy.length - 1])] : []; };
@@ -145,7 +146,7 @@ export async function initStats(host: Host) {
     const i = cur();
     const list = chapters.map((ch) => {
       const open = st.open.has(ch.name), on = ch.items.some((x) => x.key === st.key);
-      return h('div', { class: 'ch' + (open ? ' open' : '') + (on ? ' has' : ''), style: `--c:${ch.c};--s:${ch.s}` },
+      return h('div', { class: 'ch' + (open ? ' open' : '') + (on ? ' has' : ''), 'data-ch': ch.name, style: `--c:${ch.c};--s:${ch.s}` },
         h('button', { class: 'chh', 'aria-expanded': String(open), onclick: () => { if (open) st.open.delete(ch.name); else st.open.add(ch.name); renderBox(); } }, h('span', {}, ch.name), h('i', { class: 'dot' }), svg(CHEV, 16, 'chev')),
         open ? h('div', { class: 'chi' }, ch.items.map((x) => h('button', { class: x.key === st.key ? 'on' : '', onclick: () => choose(x.key) }, x.label))) : null);
     });
@@ -205,13 +206,13 @@ export async function initStats(host: Host) {
     const rows = chapters.filter((c) => c.items.some((x) => x.kind === 'zone')).map((ch) => {
       const pref = ['wijktype', 'fsi', 'p65', 'hh_kinderen', 'inkomen', 'koop', 'label_a', 'zon'], it = ch.items.find((x) => x.kind === 'zone' && pref.includes(x.ind!.id)) ?? ch.items.find((x) => x.kind === 'zone')!;
       const id = it.ind!.id, v = last(id), r = it.ind!.classes ? null : rank(latest(id), v);
-      return h('button', { class: 'row' + (st.key === it.key ? ' on' : ''), style: `--c:${ch.c};--s:${ch.s}`, title: it.label, onclick: () => choose(it.key) },
-        h('span', { class: 'rn' }, ch.name), h('span', { class: 'trk' }, r != null ? h('i', { style: `left:${r * 100}%` }) : null), h('span', { class: 'rv' }, v == null ? '–' : it.ind!.classes ? cap(it.ind!.classes[v]?.[0] ?? '') : `${fmt(v, false, it.ind!.digits)} ${it.ind!.unit === '%' ? '%' : ''}`.trim()));
+      return h('button', { class: 'row' + (st.key === it.key ? ' on' : ''), 'data-ch': ch.name, style: `--c:${ch.c};--s:${ch.s}`, title: it.label, onclick: () => choose(it.key) },
+        h('span', { class: 'rn' }, ch.name), h('span', { class: 'trk' }, r != null ? h('i', { style: `left:${r * 100}%` }) : null), h('span', { class: 'rv' }, v == null ? '–' : it.ind!.classes ? cap(it.ind!.classes[v]?.[0] ?? '') : `${fmt(v, false, it.ind!.digits, it.ind!.id)} ${it.ind!.unit === '%' ? '%' : ''}`.trim()));
     });
     const i = cur(), sv = val[z];
     card.replaceChildren(
       h('div', { class: 'sh' }, h('div', {}, h('h2', {}, zn[1]), h('p', {}, [zn[5], zn[2], zn[0]].filter(Boolean).join(' · '))), h('button', { class: 'x', 'aria-label': 'Sluiten', onclick: () => { st.sel = -1; update(); } }, '×')),
-      ...(big.length ? [h('div', { class: 'big' }, big.map(([id, l, dg]) => h('div', {}, h('b', {}, fmt(last(id), false, dg)), h('span', {}, l))))] : []),
+      ...(big.length ? [h('div', { class: 'big' }, big.map(([id, l, dg]) => h('div', {}, h('b', {}, fmt(last(id), false, dg, id)), h('span', {}, l))))] : []),
       h('div', { class: 'rows' }, rows),
       h('div', { class: 'now', style: `--s:${chOf(st.key).s}` }, h('span', {}, i.label), h('b', {}, say(sv)), i.ind!.classes ? null : spark(i.ind!.id, z)),
       h('button', { class: 'go', onclick: () => host.fly(zn[3], -zn[4]) }, 'Vlieg naar de buurt'));

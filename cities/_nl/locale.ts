@@ -82,7 +82,7 @@ const words: Record<string, string> = {
   'Response': 'Reactietijd', 'Reliability': 'Betrouwbaarheid', 'Updates': 'Verversing', 'Access': 'Toegang', 'Limits': 'Grenzen', 'License': 'Licentie', 'Tested': 'Getest', 'Caveats': 'Kanttekeningen',
   'To activate': 'Om aan te zetten', 'Documentation': 'Documentatie', 'Filter sources': 'Bronnen filteren', 'Sources': 'Bronnen', 'All sources and their status': 'Alle bronnen en hun stand',
   // instellingen
-  'Rendering': 'Beeldkwaliteit', 'Lightest': 'Lichtst', 'Miniature focus': 'Miniatuurscherpte', 'Notifications': 'Meldingen', 'Notification': 'Melding', 'Graphics in use': 'Grafische kaart',
+  'Rendering': 'Beeldkwaliteit', 'Lightest': 'Lichtste', 'High': 'Hoog', 'Medium': 'Middel', 'Low': 'Laag', 'Miniature focus': 'Miniatuurscherpte', 'Notifications': 'Meldingen', 'Notification': 'Melding', 'Graphics in use': 'Grafische kaart',
   'Notifications cover severe weather, emergency alerts and major disruptions while this tab is open.': 'Meldingen gaan over zwaar weer, noodwaarschuwingen en grote storingen, zolang dit tabblad open is.',
   'Controls': 'Bediening', 'Drag': 'Slepen', 'Pan': 'Verschuiven', 'Right-drag': 'Rechts slepen', 'Rotate and tilt': 'Draaien en kantelen', 'Scroll, pinch': 'Scrollen, knijpen', 'Zoom': 'Zoomen',
   'Move': 'Bewegen', 'Turn, tilt': 'Draaien, kantelen', 'Face north': 'Naar het noorden', 'Ambient mode': 'Sfeermodus', 'Hide interface': 'Interface verbergen', 'Display options': 'Weergaveopties',
@@ -132,9 +132,11 @@ const rules: Locale['rules'] = [
   [/^(.+) old$/, '$1 oud'],
   [/^Recorded since (.+)\.$/, 'Opgenomen sinds $1.'],
   [/^Play from (.+)$/, 'Afspelen vanaf $1'],
-  [/^Previewing (.+)$/, 'Voorbeeld van $1'], [/^light at (.+)$/, 'licht om $1'],
+  [/^Previewing light at (.+)$/, 'Voorbeeld: het licht om $1'], [/^Previewing (.+), light at (.+)$/, 'Voorbeeld: $1, het licht om $2'],
+  [/^Previewing (.+)$/, 'Voorbeeld: $1'], [/^light at (.+)$/, 'licht om $1'],
+  [/^Auto \((\w+)\)$/, (_: string, t: string) => `Automatisch (${({ high: 'hoog', medium: 'middel', low: 'laag', mini: 'lichtste' } as Record<string, string>)[t] ?? t})`],
   [/^Following the real sun over (.+)\.$/, 'Volgt de echte zon boven $1.'],
-  [/^Buildings appear in the year they were built/, 'Gebouwen verschijnen in hun bouwjaar, op de kaart van die tijd. Gebouwen zonder bekend bouwjaar staan er altijd.'],
+  [/^Buildings appear in the year they were built.*$/, 'Gebouwen verschijnen in hun bouwjaar, op de kaart van die tijd. Gebouwen zonder bekend bouwjaar staan er altijd. Eén stap voorbij vandaag toont wat gepland is of in aanbouw.'],
   // bronnen
   [/^(\d+)% of polls$/, '$1% van de pogingen'],
   [/^(\d+) ms$/, '$1 ms'],
