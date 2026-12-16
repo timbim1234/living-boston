@@ -1,0 +1,293 @@
+{
+  "v": 1,
+  "id": "rotterdam",
+  "name": "Rotterdam",
+  "title": "Living Rotterdam",
+  "region": "Rotterdam, van Schiedam tot Kralingen",
+  "description": "Rotterdam in miniatuur, op de echte gegevens van nu: de metro's, trams en bussen, de schepen op de Maas, de vliegtuigen erboven en het weer boven de stad.",
+  "tz": "Europe/Amsterdam",
+  "units": "metric",
+  "locale": "nl-NL",
+  "overview": {
+    "label": "Alle steden",
+    "url": "/steden"
+  },
+  "vessels": {
+    "maxScale": 2
+  },
+  "center": {
+    "lat": 51.912,
+    "lon": 4.475
+  },
+  "bounds": {
+    "south": 51.8221,
+    "west": 4.3294,
+    "north": 52.0019,
+    "east": 4.6206
+  },
+  "air": {
+    "lat": 51.96,
+    "lon": 4.44,
+    "nm": 40
+  },
+  "airport": {
+    "icao": "EHRD",
+    "iata": "RTM",
+    "name": "Rotterdam The Hague",
+    "lat": 51.9569,
+    "lon": 4.4372,
+    "groundM": -5,
+    "geoidM": 43,
+    "runways": [
+      [
+        "06",
+        51.95209884643555,
+        4.428239822387695,
+        "24",
+        51.962799072265625,
+        4.455080032348633
+      ]
+    ]
+  },
+  "transit": [],
+  "view": {
+    "open": {
+      "x": 619,
+      "z": -111,
+      "dist": 3600,
+      "az": 20,
+      "tilt": 30
+    },
+    "openPhone": {
+      "x": 619,
+      "z": -111,
+      "dist": 4800,
+      "az": 20,
+      "tilt": 32
+    }
+  },
+  "places": [
+    [
+      "Centrum en Coolsingel",
+      {
+        "x": 275,
+        "z": -1113,
+        "dist": 1300,
+        "az": 20,
+        "tilt": 36
+      }
+    ],
+    [
+      "Rotterdam Centraal",
+      {
+        "x": -413,
+        "z": -1380,
+        "dist": 900,
+        "az": 20,
+        "tilt": 38
+      }
+    ],
+    [
+      "Markthal en Kubuswoningen",
+      {
+        "x": 881,
+        "z": -890,
+        "dist": 800,
+        "az": 20,
+        "tilt": 38
+      }
+    ],
+    [
+      "Erasmusbrug en Kop van Zuid",
+      {
+        "x": 895,
+        "z": 501,
+        "dist": 1100,
+        "az": 330,
+        "tilt": 34
+      }
+    ],
+    [
+      "Euromast en Het Park",
+      {
+        "x": -578,
+        "z": 734,
+        "dist": 900,
+        "az": 20,
+        "tilt": 36
+      }
+    ],
+    [
+      "Delfshaven",
+      {
+        "x": -2064,
+        "z": 389,
+        "dist": 800,
+        "az": 20,
+        "tilt": 38
+      }
+    ],
+    [
+      "Feyenoord en De Kuip",
+      {
+        "x": 3317,
+        "z": 2014,
+        "dist": 1200,
+        "az": 20,
+        "tilt": 36
+      }
+    ],
+    [
+      "Kralingse Plas",
+      {
+        "x": 2753,
+        "z": -2337,
+        "dist": 1800,
+        "az": 20,
+        "tilt": 34
+      }
+    ],
+    [
+      "Schiedam",
+      {
+        "x": -5230,
+        "z": -445,
+        "dist": 1400,
+        "az": 20,
+        "tilt": 36
+      }
+    ],
+    [
+      "Waalhaven",
+      {
+        "x": -2546,
+        "z": 2559,
+        "dist": 2200,
+        "az": 20,
+        "tilt": 34
+      }
+    ],
+    [
+      "Rotterdam The Hague Airport",
+      {
+        "x": -2601,
+        "z": -4996,
+        "dist": 2200,
+        "az": 20,
+        "tilt": 34
+      }
+    ],
+    [
+      "Het hele kader",
+      {
+        "x": 0,
+        "z": 0,
+        "dist": 24000,
+        "az": 0,
+        "tilt": 50
+      }
+    ]
+  ],
+  "labels": {
+    "water": [
+      [
+        "Nieuwe Maas",
+        -895,
+        834,
+        14
+      ],
+      [
+        "Maashaven",
+        -34,
+        1613,
+        12
+      ],
+      [
+        "Rijnhaven",
+        1067,
+        946,
+        12
+      ],
+      [
+        "Kralingse Plas",
+        2821,
+        -2392,
+        12
+      ],
+      [
+        "Waalhaven",
+        -2684,
+        2670,
+        13
+      ],
+      [
+        "Nieuwe Maas",
+        -6881,
+        1057,
+        14
+      ]
+    ]
+  },
+  "text": {
+    "picture": "Rotterdam, van Schiedam tot Kralingen",
+    "searchHint": "Zoek een straat, buurt of plek",
+    "credits": [
+      "Kaart: OpenStreetMap-bijdragers, Overture Maps en open hoogtedata. ",
+      [
+        "Gebouwen: 3DBAG (TU Delft, 3DGI), CC BY 4.0",
+        "https://3dbag.nl/"
+      ],
+      ". ",
+      [
+        "Bomen: AHN (Rijkswaterstaat, waterschappen), CC0",
+        "https://www.ahn.nl/"
+      ],
+      ". ",
+      [
+        "Ondergrond: BGT (Kadaster), CC BY 4.0",
+        "https://www.kadaster.nl/zakelijk/registraties/basisregistraties/bgt"
+      ],
+      ". ",
+      [
+        "OV: OVapi en NDOV Loket",
+        "https://gtfs.ovapi.nl/"
+      ],
+      ". Kaartlagen: ",
+      [
+        "CBS Kerncijfers wijken en buurten",
+        "https://www.cbs.nl/nl-nl/reeksen/kerncijfers-wijken-en-buurten-2004-2025"
+      ],
+      " en ",
+      [
+        "RIVM Gezondheidsmonitor",
+        "https://www.rivm.nl/gezondheidsmonitors"
+      ],
+      " (CC BY 4.0), ",
+      [
+        "energielabels uit EP-Online (RVO)",
+        "https://www.ep-online.nl/"
+      ],
+      ", ",
+      [
+        "Klimaateffectatlas",
+        "https://www.klimaateffectatlas.nl/"
+      ],
+      ", ",
+      [
+        "PBL: RUDIFUN en Gebiedstegels",
+        "https://www.pbl.nl/"
+      ],
+      ". De kaartlaag volgt ",
+      [
+        "Living Eindhoven",
+        "https://github.com/jdungen/living-eindhoven"
+      ],
+      " (MIT)."
+    ],
+    "standing": "Een experiment van CityMaker Citylabs. Niet verbonden aan of goedgekeurd door de gemeente Rotterdam of een databron. Niet bedoeld voor navigatie, veiligheid of reisbeslissingen."
+  },
+  "by": {
+    "name": "CityMaker Citylabs",
+    "url": "https://citymaker.nl"
+  }
+}

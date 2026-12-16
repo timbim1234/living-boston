@@ -22,6 +22,12 @@
       "status": "beta",
       "tiles": ".geo/amersfoort-tegels",
       "data": "data-amersfoort"
+    },
+    {
+      "id": "rotterdam",
+      "status": "beta",
+      "tiles": ".geo/rotterdam-tegels",
+      "data": "data-rotterdam"
     }
   ]
 }
