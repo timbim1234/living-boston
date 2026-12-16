@@ -111,13 +111,35 @@ en kroonbreedte zijn gemeten. Een smalle, hoge kroon wordt een conifeer. Alleen 
 ## Lantaarnpalen en gevelborden
 
 Elke lamp in de boomtegels (`t/`) krijgt dichtbij een ronde mast met een paaltop-armatuur (zo maakt de richting niet uit); het glas
-gaat 's avonds aan. In Amsterdam zijn dat de masten uit Openbare verlichting (`maps_amsterdam.py lamps`), elders de lampen uit OSM en
-langs verlichte straten. Er hoeft niets voor opnieuw gebakken te worden.
+gaat 's avonds aan. De masten komen uit de BGT (`bake/lampen.py`: elke `paal` met plus-type `lichtmast`), waar de gemeente ze
+daar bijhoudt: Rotterdam, Zwolle, Almere en de Amsterdamse regio wel (zo'n 700 per km² in het centrum), Amersfoort niet. In
+Amsterdam zelf gaan de masten uit Openbare verlichting (`maps_amsterdam.py lamps`) voor. Waar geen van beide masten heeft (een
+vak van 250 m met minder dan 4) blijven de lampen uit OSM en langs verlichte straten staan. Een mast op een brug staat op het dek.
 
-Een logo of naam op een gevel zet je in `city.json` onder `signs`, met het plaatje in de `static/` map van de stad:
-`{ "image": "/gevels/logo.svg", "lat": …, "lon": …, "facing": 185, "width": 12, "up": 8.5, "glow": true }`. `lat`/`lon` liggen op de
-gevel (de BAG-omtrek), `facing` is de kompasrichting waar de gevel naar kijkt, `up` de hoogte van het midden boven het maaiveld.
-Regio Amsterdam heeft het CityMaker-logo op de tweede verdieping van KNSM-laan 75.
+Een logo of naam op een gevel hang je op met de knop **Gevelborden** rechts in de kaart (op deze computer, met `npm run steden`;
+online alleen met `?bewerk` in het adres). Klik op een gevel en het bord hangt daar, met de richting van de muur en op de hoogte
+waar je klikte; klik nog eens om het te verplaatsen. In het paneel kies je het plaatje (of voeg je er een toe: svg, png, jpg of
+webp, tot 5 MB, het komt in `static/gevels/`), de breedte, de hoogte, de richting en of het 's avonds oplicht. **Opslaan** schrijft
+de lijst in `city.json` (alleen die lijst; de rest van het bestand blijft zoals het was) en de kaart laadt opnieuw. Online kopieert
+de knop de lijst, om zelf in `city.json` te plakken. Opslaan en toevoegen kan alleen vanaf de computer waar Vite draait.
+
+Wat het opslaat staat onder `signs`: `{ "image": "/gevels/logo.svg", "lat": …, "lon": …, "facing": 185, "width": 12, "up": 8.5,
+"glow": true }`, met `facing` de kompasrichting waar de gevel naar kijkt en `up` de hoogte van het midden boven het maaiveld.
+Regio Amsterdam heeft het CityMaker-logo op de hoek van KNSM-laan 75.
+
+## Bruggen
+
+De 3DBAG heeft alleen gebouwen, dus zonder meer is de Erasmusbrug een weg een paar meter boven de Maas. `bake/bruggen.py` haalt
+de brugdelen uit de BGT (`overbruggingsdeel`: dekken met hun relatieve hoogteligging, en pijlers) en meet elk dek in het
+hoogtemodel van de AHN (0,5 m), met de auto's, lantaarns en tuien eraf gefilterd. `tools/bake/bake.py` legt de wegen, sporen
+en lantaarns die over een brug gaan op dat dek; de pijlers komen als constructie in de gebouwtegels. Op de grote, rechte
+bruggen leest het ook wat er boven het dek uitsteekt: een smalle piek is een pyloon (op één of twee poten, scheef als de AHN
+dat laat zien) en die krijgt tuien zo ver als de AHN ze zag, een lange lage verhoging is een boog of vakwerk met hangers.
+Dat zijn balken, geen gemeten vormen: het hoogtemodel ziet de bovenkant van een pyloon, niet zijn zijkanten. Rotterdam:
+de Erasmusbrug, de Willemsbrug en de Van Brienenoordbrug; ruim 1100 dekken en 2800 pijlers in een paar minuten. Hefbruggen
+(De Hef, de Botlekbrug) krijgen alleen hun dek en pijlers: hun torens lijken in de AHN te veel op de rest.
+
+Wat op een dek of boven 45 m als "boom" uit de AHN komt (een pyloon, een kraan, een mast) haalt `bomen.py` weg.
 
 ## Kaartlagen
 
@@ -134,6 +156,7 @@ komen uit [Living Eindhoven](https://github.com/jdungen/living-eindhoven) (MIT).
 | `bake/rudifun.py` | PBL: RUDIFUN 2026 en de Gebiedstegels, per buurt (het bestand in de Citylabs-repo, `data/gebiedstegels-pbl/`, of `RUDIFUN_CSV`) | Karakter: wijktype, stedelijkheid, mediaan bouwjaar. Ruimte: FSI, GSI, OSR, bouwlagen, MXI, woningen per hectare |
 | `bake/kea.py` | Klimaateffectatlas (WMS van de landelijke atlas) | `static/stats/kea/*.png`: hitte-eiland, gevoelstemperatuur, afstand tot koelte, overstromingskans, bodemdaling |
 | `bake/plekken.py` | OpenStreetMap (het regio-extract) | `static/stats/plekken.json`: zalen, kunst in de openbare ruimte en markten voor de lagen onder Stadsleven, en de trein-, metro- en sneltramstations |
+| `bake/lampen.py` | BGT (PDOK, CC BY 4.0): `paal`, plus-type `lichtmast` | De echte lantaarnpalen in de boomtegels, in plaats van de geschatte, overal waar de gemeente ze in de BGT heeft |
 | `bake/maps_amsterdam.py` | Gemeente Amsterdam, Maps Data (alleen als Amsterdam in het kader ligt) | `lamps`: de echte lantaarnpalen in de boomtegels; `future`: de geplande en rijzende hoogbouw als gebouwen van straks; `layer`: functiemix, route naar aardgasvrij en woningbouwplannen per buurt, en `static/stats/amsterdam.json` voor de adapter |
 
 Een aandeel energielabels is een aandeel van de woningen **met** een label: niet elke woning heeft er een.

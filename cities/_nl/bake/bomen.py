@@ -120,6 +120,14 @@ if __name__ == '__main__':
     T = np.concatenate(parts) if parts else np.zeros((0, 4), 'f4')
     lon, lat = rd_to_wgs(T[:, 0], T[:, 1]); X, Nn = fwd(lon, lat)
     inside = (X > X0) & (X < X1) & (Nn > N0) & (Nn < N1); X, Nn, T = X[inside], Nn[inside], T[inside]
+    # what stands on a bridge deck or rises over 45 m (no Dutch tree does) is a pylon, a crane or a mast, not a tree
+    keep = T[:, 2] <= 45
+    if os.path.exists(f'{G}/bruggen.pkl'):
+        import pickle
+        from scipy.spatial import cKDTree
+        dk = [b['deck'][:, :2] for b in pickle.load(open(f'{G}/bruggen.pkl', 'rb'))['bridges'] if len(b['deck'])]
+        if dk: keep &= ~np.isfinite(cKDTree(np.concatenate(dk)).query(np.column_stack([X, Nn]), distance_upper_bound=1.5)[0])
+    log(f'{int((~keep).sum())} taken for no tree (on a bridge deck, or over 45 m)'); X, Nn, T = X[keep], Nn[keep], T[keep]
     log(f'{len(T)} trees in the frame; height median {np.median(T[:, 2]):.1f} m, crown radius median {np.median(T[:, 3]):.1f} m')
 
     # ---- into the tree tiles, in place of the guessed ones; the street lights stay

@@ -347,3 +347,22 @@ html .fall button, html .fall a.go { background: var(--lavender-40); color: var(
   .statslegend .keys:has(li:nth-child(11)) { max-height: 18vh; }
   .statscard { right: var(--edge); left: var(--edge); width: auto; top: auto; bottom: var(--edge); max-height: 52dvh; }
 }
+
+/* gevelborden plaatsen (web/src/live/signs.ts): de kaart van een buurt, met velden */
+#b-signs { --i: url(./theme/icons/gevelbord.svg); }
+.signcard .now { display: grid; gap: 12px; }
+.signcard .sf { font: var(--label-light); color: var(--clay-80); }
+.signcard .sf b { font: var(--label-strong); color: var(--clay-100); }
+.signcard select { height: 32px; padding: 0 12px; border: 1px solid var(--clay-20); border-radius: var(--radius-full); background: var(--white); font: var(--body); color: var(--clay-100); }
+.signcard input[type=range] { accent-color: var(--lavender-100); }
+.signcard .ly { grid-template-columns: auto 1fr; color: var(--clay-100); font: var(--body); }
+.signcard h3 { font: var(--body-strong); color: var(--clay-100); margin: 20px 0 6px; }
+.signcard .sr { border-radius: 12px; }
+.signcard .sr.on, .signcard .sr:hover { background: var(--surface-lavender); }
+.signcard .sn { font: var(--body); color: var(--clay-100); padding: 6px 8px; }
+.signcard .sn em { font: var(--label-light); color: var(--clay-60); }
+.signcard .sd { color: var(--clay-60); border-radius: var(--radius-full); }
+.signcard .sa { gap: 8px; margin-top: 16px; }
+.signcard .sa button { height: 32px; padding: 0 16px; border: 1px solid var(--clay-20); border-radius: var(--radius-full); font: var(--body-strong); color: var(--clay-100); background: var(--white); }
+.signcard .sa .go { width: auto; margin: 0; border: 0; background: var(--lavender-40); }
+.signcard .msg { font: var(--label-light); color: var(--clay-60); }

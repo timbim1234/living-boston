@@ -88,7 +88,8 @@ const gate = createServer((req, res) => {
   if (!s) { res.writeHead(302, { location: '/steden', 'cache-control': 'no-store' }).end(); return; }
   // naar de Vite van de gekozen stad; die stuurt /api zelf door naar de server van die stad. Alles hangt aan de cookie,
   // dus de browser mag niets bewaren dat bij een andere stad hoort.
-  const up = request({ host: '127.0.0.1', port: s.web, method: req.method, path: req.url, headers: req.headers }, (r) => {
+  // wie er echt vraagt gaat mee: wat alleen deze computer mag (de gevelborden opslaan) blijft zo ook achter de poort van hem
+  const up = request({ host: '127.0.0.1', port: s.web, method: req.method, path: req.url, headers: { ...req.headers, 'x-forwarded-for': req.socket.remoteAddress ?? '' } }, (r) => {
     const h = { ...r.headers, 'cache-control': 'no-cache', vary: 'Cookie' }; delete h.expires;
     res.writeHead(r.statusCode ?? 502, h); r.pipe(res);
   });

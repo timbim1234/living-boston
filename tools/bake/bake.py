@@ -70,6 +70,32 @@ def bil(G, x, n):
     i, j = fx.astype(int), fn.astype(int); a, b = fx - i, fn - j
     return (G[j, i] * (1 - a) + G[j, i + 1] * a) * (1 - b) + (G[j + 1, i] * (1 - a) + G[j + 1, i + 1] * a) * b
 def height(x, n): return bil(HG, x, n)
+# bridge decks as measured, where a city's recipe put them in <G>/bruggen.pkl (cities/_nl/bake/bruggen.py: the Dutch AHN
+# over the BGT's decks, in NAP, with a ring of ground around each bridge). Each bridge is shifted by the difference between
+# this ground and its ring, so it lands on its quays. A road, rail or lamp on a deck stands on it; elsewhere a bridge keeps
+# the gentle arch below.
+DECK = None
+if os.path.exists(GEO + '/bruggen.pkl'):
+    from scipy.spatial import cKDTree
+    _br = pickle.load(open(GEO + '/bruggen.pkl', 'rb'))['bridges']
+    def _shift(b, d=None):
+        r = b['ring']; return float(np.median(height(r[:, 0], r[:, 1]) - r[:, 2])) if len(r) >= 8 else d
+    _c = [c for c in (_shift(b) for b in _br) if c is not None]; C0 = float(np.median(_c)) if _c else 0.0
+    _d = [np.column_stack([b['deck'][:, :2], b['deck'][:, 2] + _shift(b, C0), b['deck'][:, 3]]) for b in _br if len(b['deck'])]
+    if _d: DECK = np.concatenate(_d); DECK_T = cKDTree(DECK[:, :2]); log('bridge decks', len(_d), 'samples', len(DECK), 'shift', round(C0, 2))
+    del _br, _d
+def deck_at(x, n, lyr=None):
+    """The measured deck at each point (NaN where none lies within 2.5 m): of the level nearest lyr, else the highest."""
+    x = np.atleast_1d(np.asarray(x, 'f8')); n = np.atleast_1d(np.asarray(n, 'f8')); out = np.full(len(x), np.nan)
+    if DECK is None or not len(x): return out
+    d, k = DECK_T.query(np.column_stack([x, n]), k=8, distance_upper_bound=2.5)
+    for i in range(len(x)):
+        ok = np.isfinite(d[i])
+        if not ok.any(): continue
+        kk = k[i][ok]; lv = DECK[kk, 3]
+        kk = kk[lv == (lv[np.argmin(np.abs(lv - lyr))] if lyr is not None else lv.max())]
+        out[i] = float(np.median(DECK[kk, 2]))
+    return out
 
 # water levels: lakes, ponds and anything the city lists as fresh stay level; water open to the sea follows the tide
 def water_level(g):
@@ -141,16 +167,21 @@ rn_tree = STRtree([r[0] for r in RUN])
 log('roads', len(ROADS), 'rails', len(RAILS), 'runways', len(RUN))
 
 # bridge deck profiles: smooth gentle arch above terrain/water (no LiDAR HAG needed)
-def profile(g, br, cl=3):
+def profile(g, br, cl=3, lyr=None):
     ll = g.length; m = max(2, int(math.ceil(ll / 8)) + 1); s = np.linspace(0, ll, m)
     p = shapely.get_coordinates(shapely.line_interpolate_point(g, s)); z = height(p[:, 0], p[:, 1])
     if not br: return s, p, z
+    zd = deck_at(p[:, 0], p[:, 1], lyr); ok = np.isfinite(zd)
+    if ok.sum() >= 2:
+        # on the measured deck; an end that runs past it comes down to the ground it starts from
+        zd[0] = zd[0] if ok[0] else z[0] + .3; zd[-1] = zd[-1] if ok[-1] else z[-1] + .3; f = np.isfinite(zd)
+        return s, p, np.maximum(np.interp(s, s[f], zd[f]), z + .3)
     u = s / max(ll, 1e-6)
     arch = np.sin(u * math.pi) * min(3.8 if cl <= 2 else 2.2, max(0.8, ll * 0.04))
     return s, p, np.maximum(z + 0.6, z + arch)
 PROF = {}
 for i, r in enumerate(ROADS):
-    if r[4]: PROF[('r', i)] = list(profile(r[0], True, r[1]))
+    if r[4]: PROF[('r', i)] = list(profile(r[0], True, r[1], max(r[5], 1)))
 for i, r in enumerate(RAILS):
     if r[2]: PROF[('t', i)] = list(profile(r[0], True, 2))
 log('bridges', sum(1 for k in PROF if k[0] == 'r'), sum(1 for k in PROF if k[0] == 't'))
@@ -665,7 +696,7 @@ def building_tile(tx, ty):
         tr = tr[np.random.default_rng((tx + 100) * 1000 + ty + 100).permutation(len(tr))]
     li = LIGHTS.get((tx, ty)); la = np.zeros((0, 4), 'i2')
     if li is not None and len(li):
-        z = height(li[:, 0], li[:, 1]); la = np.zeros((len(li), 4), 'i2')
+        z = height(li[:, 0], li[:, 1]); zd = deck_at(li[:, 0], li[:, 1]); z = np.where(np.isfinite(zd), np.maximum(z, zd), z); la = np.zeros((len(li), 4), 'i2')
         la[:, 0] = np.clip(np.round((li[:, 0] - ox) * Q), -32767, 32767)
         la[:, 1] = np.clip(np.round(z * Q), -32767, 32767)
         la[:, 2] = np.clip(np.round(-(li[:, 1] - on) * Q), -32767, 32767)

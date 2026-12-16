@@ -9,7 +9,8 @@ After Living Eindhoven's meshes.py (MIT; see the README), changed for this city:
 
   meshes.py <G> <OUT>   reads <G>/3dbag-lod22/*.city.json.gz (fetch_lod22.py), <G>/overture/building_overture.parquet
                         (Overture, kept where the 3DBAG has nothing), <G>/osm/layers.pkl (names, building types),
-                        <G>/ep-online/labels.json (labels), <OUT>/height.bin.gz and meta.json (the ground the bake laid);
+                        <G>/ep-online/labels.json (labels), <G>/bruggen.pkl (bridges, bruggen.py), <OUT>/height.bin.gz
+                        and meta.json (the ground the bake laid);
                         rewrites <OUT>/b, m, l and their years/ and label/ runs. Run codec.py <OUT> afterwards.
 
 Three levels, as the engine draws them:
@@ -162,6 +163,14 @@ def extrude(p, z0, z1, below=4.0):
     v = np.concatenate(ext); t = earcut.triangulate_float64(v, np.cumsum([len(r) for r in ext]).astype('u4')).reshape(-1, 3)
     if len(t): V.append(np.column_stack([v, np.full(len(v), z1)])); I.append(t + n)
     return np.concatenate(V), np.concatenate([x.reshape(-1) for x in I])
+def beam(a, b, w, taper=1.0):
+    """A square beam from a to b (x, y, z), w wide, narrowing to taper x w at b: 8 corners, 12 triangles."""
+    a, b = np.asarray(a, 'f8'), np.asarray(b, 'f8'); d = b - a; L = float(np.linalg.norm(d))
+    if L < .05: return None
+    d /= L; s = np.cross(d, [0., 0., 1.]); s = s / np.linalg.norm(s) if np.linalg.norm(s) > 1e-3 else np.array([1., 0., 0.]); u = np.cross(s, d)
+    V = np.array([c + s * i * h + u * j * h for c, h in ((a, w / 2), (b, w / 2 * taper)) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+    F = np.array([0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7, 0, 3, 2, 0, 2, 1, 4, 5, 6, 4, 6, 7])
+    return V, F
 def obb(p):
     r = shapely.minimum_rotated_rectangle(p)
     if r.geom_type != 'Polygon': return None
@@ -181,7 +190,7 @@ def polys(g):
 # ---- phase 2: one 1 km tile, from the pickle the main process left for it
 def building_tile(key):
     tx, ty = key; ox, on = tx * TILE + 500, ty * TILE + 500
-    bs, ov = pickle.load(open(os.path.join(JOBS, f'{tx}_{ty}.pkl'), 'rb'))
+    bs, ov, br = pickle.load(open(os.path.join(JOBS, f'{tx}_{ty}.pkl'), 'rb'))
     B, M = BMesh(), BMesh(); names = {}; info = []; tall = []; cnt = collections.Counter()
     def rec(bounds, z0, top, name):
         k = names.setdefault(name, len(names) + 1) if name else 0
@@ -220,6 +229,30 @@ def building_tile(key):
             except Exception: continue
             B.add(v, z0, sty, r, t, z0 + h, ox, on, tint); rec(p.bounds, z0, z0 + h, name or ''); cnt['overture'] += 1
             block(p, z0, z0 + h, sty, r, tint)
+    # bridges (bruggen.py): piers up to the deck, pylons, stays, arches and hangers, light grey steel and concrete
+    sty, picks = STY['structure'], collections.defaultdict(list)
+    for it in br:
+        if it[0] == 'pier':
+            _, p, top, name = it
+            for q in polys(p):
+                c = shapely.get_coordinates(q); z0 = float(height(c[:, 0], c[:, 1]).min()) - 1.5
+                if top - z0 < 1: continue
+                qs = q.simplify(.2); qs = qs if (qs.geom_type == 'Polygon' and qs.is_valid) else q
+                try: v, t = extrude(qs, z0, top, 0)
+                except Exception: continue
+                B.add(v, z0, sty, .5, t, top, ox, on, 9); cnt['pier'] += 1
+                if q.area > 25: M.add(v, z0, sty, .5, t, top, ox, on, 9)
+        else:
+            _, a, b, w, kind, name = it
+            r = beam(a, b, w, .75 if kind == 0 else 1.0)
+            if r is None: continue
+            v, f = r; z0, top = float(v[:, 2].min()), float(v[:, 2].max())
+            B.add(v, z0, sty, .5, f, top, ox, on, 9); cnt['beam'] += 1
+            if kind in (0, 2, 4):                                      # the stays and hangers are too thin to see from afar
+                M.add(v, z0, sty, .5, f, top, ox, on, 9); tall.append((v, z0, sty, .5, f, top, 999, 9, 0, 0))
+            if kind in (0, 4): picks[name].append(v)
+    for name, vs in picks.items():                                     # a pylon answers a click with its bridge's name
+        v = np.concatenate(vs); rec((v[:, 0].min(), v[:, 1].min(), v[:, 0].max(), v[:, 1].max()), float(v[:, 2].min()), float(v[:, 2].max()), name or 'Brug')
     if not B.n: return key, None, [], cnt, (False,) * 4
     nl = [''] * (len(names) + 1)
     for k, v in names.items(): nl[v] = k
@@ -280,10 +313,25 @@ if __name__ == '__main__':
         OV[(math.floor(c.x / TILE), math.floor(c.y / TILE))].append((h, cls, nm, g))
     log('Overture kept', sum(len(v) for v in OV.values()), 'of', len(rows))
 
+    # bridges (bruggen.py), each shifted by the difference between this ground and the AHN's around it, as bake.py does
+    BR = collections.defaultdict(list); bp = os.path.join(G, 'bruggen.pkl')
+    if os.path.exists(bp):
+        brs = pickle.load(open(bp, 'rb'))['bridges']
+        def shift(b, d=None):
+            r = b['ring']; return float(np.median(height(r[:, 0], r[:, 1]) - r[:, 2])) if len(r) >= 8 else d
+        c0 = [c for c in (shift(b) for b in brs) if c is not None]; c0 = float(np.median(c0)) if c0 else 0.0
+        def tkey(x, y): return (math.floor(x / TILE), math.floor(y / TILE))
+        for b in brs:
+            c = shift(b, c0)
+            for p, top in b['piers']:
+                q = p.representative_point(); BR[tkey(q.x, q.y)].append(('pier', p, top + c, b['name']))
+            for x0, y0, z0, x1, y1, z1, w, k in b['beams']:
+                BR[tkey((x0 + x1) / 2, (y0 + y1) / 2)].append(('beam', (x0, y0, z0 + c), (x1, y1, z1 + c), w, int(k), b['name']))
+        log('bridges', len(brs), 'pieces', sum(len(v) for v in BR.values()))
     # one pickle a tile for the workers
     shutil.rmtree(JOBS, ignore_errors=True); os.makedirs(JOBS)
-    keys = sorted(set(BY) | set(OV))
-    for key in keys: pickle.dump((BY.get(key, []), OV.get(key, [])), open(os.path.join(JOBS, f'{key[0]}_{key[1]}.pkl'), 'wb'), protocol=5)
+    keys = sorted(set(BY) | set(OV) | set(BR))
+    for key in keys: pickle.dump((BY.get(key, []), OV.get(key, []), BR.get(key, [])), open(os.path.join(JOBS, f'{key[0]}_{key[1]}.pkl'), 'wb'), protocol=5)
     del BY, OV, allb, allfp
     for d in ['b', 'm', 'l']:
         for fn in glob.glob(f'{OUT}/{d}/*.bin*'): os.remove(fn)

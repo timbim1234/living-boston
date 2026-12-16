@@ -6,7 +6,9 @@
 #   buildings   3DBAG: measured heights (LoD1.3) for the bake, then the LoD2.2 models with their real roofs
 #   labels      EP-Online energy labels per pand (needs EP_ONLINE_API_KEY or EP_ONLINE_KEY_FILE, else skipped)
 #   ground      BGT: the surveyed surfaces (roads, cycle paths, pavements, yards, green, water)
+#   bridges     BGT decks and piers at the AHN's heights, with the pylons, stays and arches of the big ones
 #   trees       AHN: every tree with its measured height and crown
+#   lights      BGT: every lichtmast where the municipality keeps them there, on the bridge decks too
 #   data layer  CBS, RIVM, EP-Online, PBL (RUDIFUN) per neighbourhood and the Klimaateffectatlas, in cities/<CITY>/static/stats
 set -e
 : "${ROOT:?run this with: npm run bake}"; cd "$ROOT"; B=tools/bake; C=cities/$CITY; NL=cities/_nl/bake
@@ -34,6 +36,9 @@ fi
 [ -s "$G/osm/layers.pkl" ] || { rm -f "$G/osm/layers.osm.pkl"; "$PY" $B/osm_extract.py "$G/osm/region.osm.pbf" "$G/osm/layers.pkl"; }
 "$PY" $NL/fetch_bgt.py "$G/bgt"
 "$PY" $NL/bgt_layers.py "$G"
+# the bridges as they stand: the BGT's decks and piers at the heights the AHN measured, and the pylons, stays and arches
+# of the big ones (a few minutes; bake.py puts the roads on the decks, meshes.py draws the rest)
+"$PY" $NL/bruggen.py "$G"
 sh $B/world.sh
 # the buildings as they are: the 3DBAG's LoD2.2 models (real roofs, dormers, towers) in place of the extruded parts
 # (about 450 MB download once for the Amsterdam region, 2 minutes), then the tiles encoded again for the new city version
@@ -42,7 +47,10 @@ sh $B/world.sh
 # every tree as the AHN measured it: its height and crown, from the 1 m surface and ground models (PDOK, CC0), in place of
 # OpenStreetMap's trees and the scatter in parks (about 600 squares of 1 km for the Amsterdam region, 2 minutes)
 "$PY" $NL/bomen.py "$G" "$OUT"
-# Amsterdam only: the street lights of the municipal register in place of the guessed ones, and its towers to come
+# the street lights where they stand: every lichtmast in the BGT, in place of the guessed ones wherever the municipality
+# keeps them there (most do; cells of 250 m with fewer than 4 keep the guessed lamps), on a bridge deck where there is one
+"$PY" $NL/lampen.py "$G" "$OUT"
+# Amsterdam only: the street lights of the municipal register in place of the BGT's or guessed ones, and its towers to come
 "$PY" $NL/maps_amsterdam.py lamps "$G" "$OUT"
 "$PY" $NL/maps_amsterdam.py future "$G" "$OUT"
 "$PY" $B/codec.py "$OUT"

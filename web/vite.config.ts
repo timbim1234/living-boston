@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
-import { cpSync, createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
+import { cpSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CITY, ENGINE } from '../shared/city.ts';
@@ -31,6 +32,47 @@ const city: Plugin = {
   configureServer(s) {
     // the city file is inlined above, so a change to it restarts this server (and not the data server, which reads it once)
     const file = join(cityDir, 'city.json'); s.watcher.add(file); s.watcher.on('change', (f) => { if (normalize(f) === normalize(file)) void s.restart(); });
+    // the facade signs tool (web/src/live/signs.ts): the pictures there are, a new one, and the list saved into the city
+    // file. Only from this computer, asked by the tool itself: through the gateway (cities/_nl/portaal) the visitor's
+    // own address comes along, and a page elsewhere cannot send the x-lb-edit header without being let in.
+    const gevels = join(cityStatic, 'gevels'), PIC = /\.(svg|png|jpe?g|webp)$/i;
+    const mine = (req: IncomingMessage) => req.headers['x-lb-edit'] === '1' && [req.socket.remoteAddress, req.headers['x-forwarded-for']].filter(Boolean).every((a) => /^(::1|127\.|::ffff:127\.)/.test(String(a).split(',')[0].trim()));
+    const no = (res: ServerResponse, code: number, msg: string) => { res.statusCode = code; res.setHeader('content-type', 'text/plain; charset=utf-8'); res.end(msg); };
+    const body = (req: IncomingMessage, max: number) => new Promise<Buffer>((ok, bad) => { const c: Buffer[] = []; let n = 0; req.on('data', (b: Buffer) => { n += b.length; if (n > max) { bad(new Error('te groot')); req.destroy(); } else c.push(b); }); req.on('end', () => ok(Buffer.concat(c))); req.on('error', bad); });
+    s.middlewares.use('/__gevels', (req, res) => {
+      if (req.method === 'GET') { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(existsSync(gevels) ? readdirSync(gevels).filter((f) => PIC.test(f)).map((f) => '/gevels/' + f) : [])); return; }
+      if (req.method !== 'POST' || !mine(req)) return no(res, 403, 'alleen vanaf deze computer');
+      const raw = (new URL(req.url ?? '', 'http://x').searchParams.get('naam') ?? '').normalize('NFKD').replace(/[^\w.-]+/g, '-').replace(/^[-.]+/, '').toLowerCase(), ext = PIC.exec(raw)?.[0];
+      if (!ext || raw.length > 80) return no(res, 400, 'een .svg, .png, .jpg of .webp');
+      body(req, 5e6).then((b) => {
+        if (ext === '.svg' && /<script|\son\w+\s*=|javascript:/i.test(b.toString('utf8'))) return no(res, 400, 'een svg zonder scripts');
+        mkdirSync(gevels, { recursive: true }); let name = raw, k = 1; while (existsSync(join(gevels, name))) name = raw.slice(0, -ext.length) + `-${++k}` + ext;
+        writeFileSync(join(gevels, name), b); res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({ path: '/gevels/' + name }));
+      }, (e) => no(res, 400, String(e.message)));
+    });
+    s.middlewares.use('/__signs', (req, res) => {
+      if (req.method !== 'POST' || !mine(req)) return no(res, 403, 'alleen vanaf deze computer');
+      body(req, 1e6).then((b) => {
+        let list: any;
+        try { list = JSON.parse(b.toString('utf8')); } catch { return no(res, 400, 'geen lijst'); }
+        const n = (v: any, lo: number, hi: number) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi, bb = CITY.bounds;
+        const r = (v: number, k: number) => Math.round(v * k) / k;
+        if (!Array.isArray(list) || list.length > 200 || !list.every((g) => typeof g?.image === 'string' && /^\/(?!\/)[\w./-]+$/.test(g.image) && !g.image.includes('..') && n(g.lat, bb.south, bb.north) && n(g.lon, bb.west, bb.east) && n(g.facing, 0, 360) && n(g.width, 0.2, 200) && n(g.up, 0, 600)))
+          return no(res, 400, 'een bord klopt niet: afbeelding, plaats binnen de stad, richting, breedte of hoogte');
+        // written as the city files are: { "key": value, ... }, one sign a line
+        const rows = list.map((g: any) => '{ ' + Object.entries({ image: g.image, lat: r(g.lat, 1e6), lon: r(g.lon, 1e6), facing: r(g.facing, 10), width: r(g.width, 10), up: r(g.up, 10), ...(g.glow === true ? { glow: true } : {}) }).map(([k, v]) => `"${k}": ${JSON.stringify(v)}`).join(', ') + ' }');
+        const block = '"signs": ' + (rows.length > 1 ? '[\n    ' + rows.join(',\n    ') + '\n  ]' : '[' + rows.join('') + ']');
+        // only the list is put in place; the rest of the file keeps its layout
+        const text = readFileSync(file, 'utf8'), m = /"signs"\s*:\s*\[/.exec(text); let next: string;
+        if (m) {
+          let i = m.index + m[0].length, depth = 1, str = false;
+          for (; i < text.length && depth; i++) { const c = text[i]; if (str) { if (c === '\\') i++; else if (c === '"') str = false; } else if (c === '"') str = true; else if (c === '[') depth++; else if (c === ']') depth--; }
+          next = text.slice(0, m.index) + block + text.slice(i);
+        } else { const j = text.lastIndexOf('}'); next = text.slice(0, j).replace(/\s*$/, '') + ',\n  ' + block + '\n' + text.slice(j); }
+        try { JSON.parse(next); } catch { return no(res, 500, 'city.json zou ongeldig worden; niets veranderd'); }
+        writeFileSync(file, next); res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({ ok: true, n: list.length }));
+      }, (e) => no(res, 400, String(e.message)));
+    });
     // the baked tiles, kept gzipped on disk
     s.middlewares.use('/city', (req, res, next) => {
       const p = join(tiles, (req.url ?? '').split('?')[0]);

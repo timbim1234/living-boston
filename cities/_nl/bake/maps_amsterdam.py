@@ -4,8 +4,8 @@ The municipality publishes some 160 map layers as GeoJSON in WGS84, free for any
 (terms: maps.amsterdam.nl/open_geodata/terms.php; attribution welcome, not required; no suggestion that the municipality
 endorses the result). Four steps take from them what fits the engine; each does nothing for a frame without Amsterdam:
 
-  lamps  <G> <OUT>  the 131,000 street lights of Openbare verlichting, in the tree tiles (t/) in place of the lamps the bake
-                    guessed from OSM and lit streets, wherever the register has lights (cells of 250 m). Run codec.py after.
+  lamps  <G> <OUT>  the 131,000 street lights of Openbare verlichting, in the tree tiles (t/) in place of the lamps lampen.py
+                    took from the BGT or the bake guessed, wherever the register has lights (cells of 250 m). Run codec.py after.
   layer  <G>        figures per neighbourhood in static/stats/buurten.json (made by cbs.py): the function mix (Ruimte), the
                     route to natural-gas-free (Energie) and the homes in the building plans (Wonen); and
                     static/stats/amsterdam.json for the adapter (cities/_nl/adapters/civic/maps-amsterdam.ts): the building
@@ -75,39 +75,12 @@ def ground(OUT):
 # ---------------------------------------------------------------------------------------------------------------- lamps
 if STEP == 'lamps':
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))), 'tools', 'bake'))
-    import codec
+    from lampen import place
     F = layer('LICHTPUNTEN', 'lichtpunten')
     ll = np.array([f['geometry']['coordinates'][:2] for f in F if f.get('geometry') and f['geometry']['type'] == 'Point'], 'f8')
     ll = ll[(ll[:, 0] >= B['west']) & (ll[:, 0] <= B['east']) & (ll[:, 1] >= B['south']) & (ll[:, 1] <= B['north'])]
-    X, N = fwd(ll[:, 0], ll[:, 1]); X, N = np.asarray(X), np.asarray(N)
-    C = 250.0; covered = set(zip(np.floor(X / C).astype(int).tolist(), np.floor(N / C).astype(int).tolist()))
-    META, height = ground(OUT)
-    byt = collections.defaultdict(list)
-    for k, key in enumerate(zip(np.floor(X / TILE).astype(int).tolist(), np.floor(N / TILE).astype(int).tolist())): byt[key].append(k)
-    have = {tuple(map(int, os.path.basename(f)[:-7].split('_'))) for f in glob.glob(f'{OUT}/t/*.bin.gz')}
-    made, kept, put, most = [], 0, 0, 0
-    for key in sorted(set(byt) | have):
-        a, b = key; ox, on = a * TILE + 500, b * TILE + 500; trees, old = None, np.zeros((0, 4), 'i2')
-        if key in have:
-            _, s = codec.read(f'{OUT}/t/{a}_{b}.bin.gz'); trees = s.get('t'); old = s.get('l') if s.get('l') is not None else old
-        if len(old):   # the guessed lamps stay only where the register has none
-            wx, wn = old[:, 0] / Q + ox, -old[:, 2] / Q + on
-            old = old[[(int(x // C), int(n // C)) not in covered for x, n in zip(wx, wn)]]; kept += len(old)
-        ks = np.array(byt.get(key, []), int)
-        if len(ks) > 1200: ks = ks[np.linspace(0, len(ks) - 1, 1200).astype(int)]     # the bake's own limit per tile, spread evenly
-        la = np.zeros((len(ks), 4), 'i2')
-        if len(ks):
-            la[:, 0] = np.clip(np.round((X[ks] - ox) * Q), -32767, 32767)
-            la[:, 1] = np.clip(np.round(height(X[ks], N[ks]) * Q), -32767, 32767)
-            la[:, 2] = np.clip(np.round(-(N[ks] - on) * Q), -32767, 32767)
-        la = np.concatenate([la, old.astype('i2')])[:1200]; put += len(ks)
-        if key in have: os.remove(f'{OUT}/t/{a}_{b}.bin.gz')
-        if (trees is not None and len(trees)) or len(la):
-            codec.write(f'{OUT}/t/{a}_{b}.bin', {}, {'t': trees if trees is not None and len(trees) else None, 'l': la if len(la) else None})
-            made.append([a, b]); most = max(most, len(la))
-    META['tiles']['t'] = made; json.dump(META, open(f'{OUT}/meta.json', 'w'), separators=(',', ':'))
-    print(f'maps_amsterdam lamps: {len(X)} street lights in the frame, {put} placed, {kept} guessed lamps kept outside the register; '
-          f'{len(made)} tiles, at most {most} lamps in one')
+    X, N = fwd(ll[:, 0], ll[:, 1])
+    place(X, N, G, OUT, 'maps_amsterdam lamps')   # on a bridge deck where there is one; the BGT's or guessed lamps stay elsewhere
 
 # ---------------------------------------------------------------------------------------------------------------- layer
 elif STEP == 'layer':

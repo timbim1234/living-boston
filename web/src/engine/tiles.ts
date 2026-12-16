@@ -241,6 +241,37 @@ export class City {
     }
     return best ?? wide;
   }
+  private faces = new Map<string, Promise<{ p: Int16Array; i: Uint16Array | Uint32Array } | null>>();
+  /** Where a ray first meets a building, and which way that surface faces, for hanging something on a facade. The GPU
+   *  keeps no copy of a tile, so the building tiles the ray passes are read again (and kept while this is in use). */
+  async facade(ray: THREE.Ray): Promise<{ point: THREE.Vector3; normal: THREE.Vector3 } | null> {
+    const c = new THREE.Vector3(), near = [...this.tiles.values()].filter((t) => t.kind === 'b' && t.state === 2 && ray.intersectsSphere(new THREE.Sphere(c.set(t.cx, 60, t.cz), 820)))
+      .sort((a, b) => ray.origin.distanceToSquared(c.set(a.cx, 60, a.cz)) - ray.origin.distanceToSquared(c.set(b.cx, 60, b.cz))).slice(0, 6);
+    if (this.faces.size > 12) this.faces.clear();
+    const k = SC / 32767, o = ray.origin, d = ray.direction; let best = Infinity, hit: THREE.Vector3 | null = null, nrm: THREE.Vector3 | null = null;
+    for (const t of near) {
+      const key = `${t.tx}_${t.ty}`; let job = this.faces.get(key);
+      if (!job) { job = this.decode(`/city/b/${key}.bin?v=${this.version}`).then((r) => ({ p: r.s.p as Int16Array, i: r.s.i as Uint16Array | Uint32Array }), () => null); this.faces.set(key, job); }
+      const g = await job; if (!g) continue; const P = g.p, I = g.i;
+      // Möller-Trumbore over every triangle of the tile
+      for (let j = 0; j < I.length; j += 3) {
+        const a = I[j] * 4, b = I[j + 1] * 4, e = I[j + 2] * 4;
+        const ax = t.cx + P[a] * k, ay = P[a + 1] * k, az = t.cz + P[a + 2] * k;
+        const e1x = t.cx + P[b] * k - ax, e1y = P[b + 1] * k - ay, e1z = t.cz + P[b + 2] * k - az, e2x = t.cx + P[e] * k - ax, e2y = P[e + 1] * k - ay, e2z = t.cz + P[e + 2] * k - az;
+        const px = d.y * e2z - d.z * e2y, py = d.z * e2x - d.x * e2z, pz = d.x * e2y - d.y * e2x, det = e1x * px + e1y * py + e1z * pz;
+        if (Math.abs(det) < 1e-9) continue;
+        const inv = 1 / det, sx = o.x - ax, sy = o.y - ay, sz = o.z - az, u = (sx * px + sy * py + sz * pz) * inv; if (u < 0 || u > 1) continue;
+        const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, v = (d.x * qx + d.y * qy + d.z * qz) * inv; if (v < 0 || u + v > 1) continue;
+        const dist = (e2x * qx + e2y * qy + e2z * qz) * inv; if (dist <= 0 || dist >= best) continue;
+        best = dist; hit = o.clone().addScaledVector(d, dist); nrm = new THREE.Vector3(e1y * e2z - e1z * e2y, e1z * e2x - e1x * e2z, e1x * e2y - e1y * e2x).normalize();
+      }
+    }
+    if (!hit || !nrm) return null;
+    if (nrm.dot(d) > 0) nrm.negate();                                 // towards the one looking
+    return { point: hit, normal: nrm };
+  }
+  /** Forget the tiles facade() read. */
+  facadeDone() { this.faces.clear(); }
   /** Where a ray meets the ground (or water). */
   ground(ray: THREE.Ray, out = new THREE.Vector3()): THREE.Vector3 | null {
     if (ray.direction.y > -0.01) return null; let y = 10;

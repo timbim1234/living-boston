@@ -35,15 +35,17 @@ def http(url, data=None):
             if k == 5: raise
             time.sleep(5 + 10 * k)
 
-def fetch():
-    """The frame in RD, whole kilometres around it, asked for once; the extract is ready after a few minutes."""
+def fetch(types=None, path=None):
+    """The frame in RD, whole kilometres around it, asked for once; the extract is ready after a few minutes.
+    bruggen.py asks for other feature types (the bridge parts) into a file of its own."""
+    types, path = types or TYPES, path or ZIP
     from geo import inv, X0, X1, N0, N1
     from rd import wgs_to_rd
     lon, lat = inv(np.array([X0, X1, X0, X1]), np.array([N0, N0, N1, N1])); ex, ny = wgs_to_rd(lon, lat)
     e0, e1 = math.floor(ex.min() / 1000) * 1000, math.ceil(ex.max() / 1000) * 1000
     n0, n1 = math.floor(ny.min() / 1000) * 1000, math.ceil(ny.max() / 1000) * 1000
     poly = f'POLYGON(({e0} {n0},{e1} {n0},{e1} {n1},{e0} {n1},{e0} {n0}))'
-    r = json.loads(http(API, json.dumps({'featuretypes': TYPES, 'format': 'gmllight', 'geofilter': poly}).encode()))
+    r = json.loads(http(API, json.dumps({'featuretypes': types, 'format': 'gmllight', 'geofilter': poly}).encode()))
     status = 'https://api.pdok.nl' + r['_links']['status']['href']; log('BGT extract asked for', poly)
     while True:
         s = json.loads(http(status))
@@ -51,12 +53,12 @@ def fetch():
         if s.get('status') in ('FAILED', 'ERROR'): raise SystemExit(f'BGT extract failed: {s}')
         log('waiting for the extract,', s.get('progress'), '%'); time.sleep(20)
     url = 'https://api.pdok.nl' + s['_links']['download']['href']
-    with urllib.request.urlopen(urllib.request.Request(url, headers={'user-agent': 'open-data-client/1.0'}), timeout=3600) as r, open(ZIP + '.part', 'wb') as f:
+    with urllib.request.urlopen(urllib.request.Request(url, headers={'user-agent': 'open-data-client/1.0'}), timeout=3600) as r, open(path + '.part', 'wb') as f:
         while True:
             b = r.read(1 << 22)
             if not b: break
             f.write(b)
-    os.replace(ZIP + '.part', ZIP); log('extract', os.path.getsize(ZIP) >> 20, 'MB')
+    os.replace(path + '.part', path); log('extract', os.path.getsize(path) >> 20, 'MB')
 
 def arc(p):
     """A circular arc through three points, as chords of at most 10 degrees (a straight piece when they are in line)."""
