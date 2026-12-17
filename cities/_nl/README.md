@@ -87,6 +87,12 @@ verharding ligt, krijgt geen geschatte breedte met stoep meer, alleen een smalle
 verkeer. De kleuren zijn rustig en vlak (`web/src/engine/ground.ts`), zonder stenen of voegen: de plattegrond wordt
 scherper, niet realistischer.
 
+Sportvelden liggen boven op de BGT, die een kunstgrasveld vaak als verharding heeft (grijs). Hun kleur volgt `sport=` uit
+OSM: voetbal en rugby groen gras, hockey blauwgroen, tennis en padel gravelrood, basketbal blauwgrijs, paardrijden en
+beachvolleybal zand. De shader tekent de lijnen in het eigen assenstelsel van het veld (de kleinste omsluitende rechthoek):
+een voetbalveld met middencirkel, strafschopgebied en doelgebied, een hockeyveld met 23-meterlijnen en cirkels, tennisbanen
+naast elkaar met net, een basketbalveld met bucket en driepuntslijn. Een klein veld krijgt kleinere vakken.
+
 Alleen de grond opnieuw bakken, zonder de gebouwen en bomen te raken: `python tools/bake/bake.py <G> <tegels> ground`
 en daarna `codec.py`.
 
@@ -112,9 +118,12 @@ en kroonbreedte zijn gemeten. Een smalle, hoge kroon wordt een conifeer. Alleen 
 
 Elke lamp in de boomtegels (`t/`) krijgt dichtbij een ronde mast met een paaltop-armatuur (zo maakt de richting niet uit); het glas
 gaat 's avonds aan. De masten komen uit de BGT (`bake/lampen.py`: elke `paal` met plus-type `lichtmast`), waar de gemeente ze
-daar bijhoudt: Rotterdam, Zwolle, Almere en de Amsterdamse regio wel (zo'n 700 per km² in het centrum), Amersfoort niet. In
-Amsterdam zelf gaan de masten uit Openbare verlichting (`maps_amsterdam.py lamps`) voor. Waar geen van beide masten heeft (een
-vak van 250 m met minder dan 4) blijven de lampen uit OSM en langs verlichte straten staan. Een mast op een brug staat op het dek.
+daar bijhoudt: Rotterdam, Zwolle, Almere en de Amsterdamse regio wel (zo'n 700 per km² in het centrum), de gemeente Amersfoort
+niet. Daar komen de lichtmasten van Rijkswaterstaat langs de rijkswegen bij (KernGIS, CC0) en de `highway=street_lamp` uit
+OSM; een mast die in twee bronnen staat (binnen 4 m) telt één keer. De gemeente Amersfoort publiceerde ooit een eigen
+lijst (Openbare Verlichting, dataplatform.nl), maar die was bij het bouwen niet bereikbaar. In Amsterdam zelf gaan de masten
+uit Openbare verlichting (`maps_amsterdam.py lamps`) voor. Waar geen bron masten heeft (een vak van 250 m met minder dan 4)
+blijven de geschatte lampen langs verlichte straten staan. Een mast op een brug, oprit of dijk staat erop.
 
 Een logo of naam op een gevel hang je op met de knop **Gevelborden** rechts in de kaart (op deze computer, met `npm run steden`;
 online alleen met `?bewerk` in het adres). Klik op een gevel en het bord hangt daar, met de richting van de muur en op de hoogte
@@ -137,9 +146,36 @@ bruggen leest het ook wat er boven het dek uitsteekt: een smalle piek is een pyl
 dat laat zien) en die krijgt tuien zo ver als de AHN ze zag, een lange lage verhoging is een boog of vakwerk met hangers.
 Dat zijn balken, geen gemeten vormen: het hoogtemodel ziet de bovenkant van een pyloon, niet zijn zijkanten. Rotterdam:
 de Erasmusbrug, de Willemsbrug en de Van Brienenoordbrug; ruim 1100 dekken en 2800 pijlers in een paar minuten. Hefbruggen
-(De Hef, de Botlekbrug) krijgen alleen hun dek en pijlers: hun torens lijken in de AHN te veel op de rest.
+(De Hef, de Botlekbrug) krijgen alleen hun dek en pijlers: hun torens lijken in de AHN te veel op de rest. Een brug met een
+station erop (binnen 40 m) krijgt geen bovenbouw, want de perronkap ziet eruit als een boog (Sloterdijk, Bijlmer ArenA), en een
+boog blijft alleen boven water staan. Zwolle, Amersfoort, Almere en de Amsterdamse regio hebben zo alleen dekken en pijlers.
 
 Wat op een dek of boven 45 m als "boom" uit de AHN komt (een pyloon, een kraan, een mast) haalt `bomen.py` weg.
+
+## Maaiveld en opritten
+
+Het wereldwijde grondmodel (Terrarium) zit in Nederland meters naast de werkelijkheid: in Rotterdam gemiddeld 2,7 m te hoog, met
+blokken en bomen erin. Een brug op de gemeten hoogte van de AHN sloot daardoor niet aan op de weg ernaast. `bake/grond.py` haalt
+het maaiveld van de AHN (`dtm_05m`, herschaald naar 2,5 m in het kader van de stad, een minuut of twee) naar
+`.geo/<stad>/ras/grond.npy`, en `tools/bake/bake.py` legt de grond daarop in plaats van op Terrarium (de mediaan per vak van
+10 m; een gat onder een groot gebouw neemt de dichtstbijzijnde grond). Alles daarna (gebouwen, bomen, lantaarns, water) staat
+op die grond. Polders blijven op de ondergrens van de engine (1,15 m), zoals eerder.
+
+Het grondraster van de engine is grof (vakken van 31 m), dus een dijk of talud van 20 m breed past er niet in. Een weg of spoor
+die aan het eind van een brug verder gaat, ligt daarom op de gemeten grond zolang die hoger is dan het raster (en de weg daarna
+ook, tot 600 m van de brug), getekend als constructie met de zijkanten tot op de grond. Lantaarns aan de rand van zo'n oprit
+staan erop. Alleen vanaf een brugeinde: een kade naast een brug blijft op de grond, bij de bestrating eromheen.
+
+Dijken en taluds gaan net zo. Een weg of spoor die over minstens 60% van zijn lengte 0,8 m of meer boven het grondraster ligt,
+komt op de gemeten grond, met de zijstraten die ervan af lopen. Daarvoor telt het reliëf van de AHN ten opzichte van de
+polder ernaast (`rel()` in de bake: de AHN plus wat de polder naar de ondergrens van 1,15 m tilt, uitgesmeerd over zo'n
+80 m), zodat ook een dijk in een diepe polder (Almere, Amsterdam) boven zijn polder uitsteekt. Een dijkstraat met huizen
+langs (twee of meer per 100 m binnen 15 m) blijft op de grond, bij zijn huizen.
+
+Een korte tunnel (een fietstunnel of een straat onder een weg, spoor of dijk door: hooguit 250 m tunnel achter elkaar, niet
+onder water) ligt in een uitgegraven sleuf. Die ligt diep genoeg onder elke weg die erover gaat (4,3 m vrije hoogte voor het
+verkeer, 2,6 m voor fietsers en voetgangers, plus 0,7 m dek) en loopt met 1 op 16 naar de wegen buiten de tunnel op. De grond
+erboven is open, op een dak na waar een weg kruist. Langere tunnels (de Maastunnel, de IJtunnel) blijven, zoals eerder, weg.
 
 ## Kaartlagen
 
@@ -156,7 +192,8 @@ komen uit [Living Eindhoven](https://github.com/jdungen/living-eindhoven) (MIT).
 | `bake/rudifun.py` | PBL: RUDIFUN 2026 en de Gebiedstegels, per buurt (het bestand in de Citylabs-repo, `data/gebiedstegels-pbl/`, of `RUDIFUN_CSV`) | Karakter: wijktype, stedelijkheid, mediaan bouwjaar. Ruimte: FSI, GSI, OSR, bouwlagen, MXI, woningen per hectare |
 | `bake/kea.py` | Klimaateffectatlas (WMS van de landelijke atlas) | `static/stats/kea/*.png`: hitte-eiland, gevoelstemperatuur, afstand tot koelte, overstromingskans, bodemdaling |
 | `bake/plekken.py` | OpenStreetMap (het regio-extract) | `static/stats/plekken.json`: zalen, kunst in de openbare ruimte en markten voor de lagen onder Stadsleven, en de trein-, metro- en sneltramstations |
-| `bake/lampen.py` | BGT (PDOK, CC BY 4.0): `paal`, plus-type `lichtmast` | De echte lantaarnpalen in de boomtegels, in plaats van de geschatte, overal waar de gemeente ze in de BGT heeft |
+| `bake/grond.py` | AHN (PDOK WCS, `dtm_05m`, CC0) | Het gemeten maaiveld op 2,5 m (`ras/grond.npy`): de grond van de bake en de hoogte van de opritten naar bruggen |
+| `bake/lampen.py` | BGT (PDOK, CC BY 4.0): `paal`, plus-type `lichtmast`; Rijkswaterstaat KernGIS `openbare_verlichting_punten` (CC0); OSM `highway=street_lamp` | De echte lantaarnpalen in de boomtegels, in plaats van de geschatte, overal waar een bron ze heeft |
 | `bake/maps_amsterdam.py` | Gemeente Amsterdam, Maps Data (alleen als Amsterdam in het kader ligt) | `lamps`: de echte lantaarnpalen in de boomtegels; `future`: de geplande en rijzende hoogbouw als gebouwen van straks; `layer`: functiemix, route naar aardgasvrij en woningbouwplannen per buurt, en `static/stats/amsterdam.json` voor de adapter |
 
 Een aandeel energielabels is een aandeel van de woningen **met** een label: niet elke woning heeft er een.
@@ -166,6 +203,7 @@ Een aandeel energielabels is een aandeel van de woningen **met** een label: niet
 | Adapter | Bron | Op de kaart |
 |---|---|---|
 | `adapters/transit/ovapi.ts` | OVapi (GTFS-realtime voor heel Nederland) | bussen, trams en metro's in het kader (treinen staan niet bij OVapi); als `ovapi-storingen` ook de meldingen van de vervoerders, op de eerste halte in het kader |
+| `adapters/transit/ns.ts` | NS Virtual Train API (apiportal.ns.nl, gratis sleutel voor het product Ns-App) | de treinen van NS en Arriva in het kader, elke 30 seconden, over het spoor van de stad (`bake.py` schrijft het spoor naar `spoor.json`, `shapes.py` maakt er de route `NS` van); zonder `NS_API_KEY` in `.env` staat de feed stil. Lees de voorwaarden van NS voordat het online gaat |
 | `adapters/env/luchtmeetnet.ts` | Luchtmeetnet (RIVM, GGD, provincies) | de meetstations in het kader (die zoekt de feed zelf op), met de luchtkwaliteitsindex |
 | `adapters/roads/laden-parkeren.ts` | NDW DOT-NL en het Nationaal Parkeerregister (RDW) | openbare laadpunten (één per 250 m plus alle snelladers) en parkeergarages met vrije plaatsen; een garage zonder punt wordt herkend aan de gemeenten uit `static/stats/buurten.json` |
 | `adapters/transit/deelmobiliteit.ts` | Dashboard Deelmobiliteit (CROW) | deelfietsen en deelscooters, geteld per vak van 250 m |
@@ -202,7 +240,7 @@ adapters hierboven.
 ## Nog te doen
 
 - **Gebouwkaarten.** De BAG (gebruik, oppervlakte, adressen) en de energielabels passen op de laag met gebouwrecords.
-- **Nederlandse feeds.** Waterstand en wind van Rijkswaterstaat, KNMI-waarschuwingen, de treinen van NS.
+- **Nederlandse feeds.** Waterstand en wind van Rijkswaterstaat; de vertrektijden van NS per station (dezelfde sleutel als de treinen).
 - **Lagen zonder bron.** De lagenlade toont nog lagen die alleen in Boston een bron hebben (metro, berichten aan de
   scheepvaart, 311-meldingen). Ze staan uit of zijn leeg; verbergen per stad vraagt een haakje in de engine.
 - **OV-lijnen op de kaart.** De dienstregeling van heel Nederland is te groot om zomaar te bakken; een uitsnede per stad

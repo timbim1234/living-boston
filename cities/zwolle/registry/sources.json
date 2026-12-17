@@ -24,6 +24,30 @@
     "adapter": "cities/_nl/adapters/transit/ovapi.ts"
   },
   {
+    "id": "ns",
+    "name": "Treinen van NS",
+    "provider": "NS (Nederlandse Spoorwegen), NS API Portal",
+    "category": "transit",
+    "docs": "https://apiportal.ns.nl/",
+    "endpoint": "https://gateway.apiportal.ns.nl/virtual-train-api/api/vehicle",
+    "dataType": "JSON: per trein het treinnummer, de plek, snelheid (km/h) en richting, en het soort trein (Sprinter, Intercity, Arriva)",
+    "coverage": "Nederland; tot op het kader geknipt",
+    "auth": "API key (NS_API_KEY, header Ocp-Apim-Subscription-Key; gratis product Ns-App op apiportal.ns.nl)",
+    "pricing": "free",
+    "rateLimit": "per abonnement; elke 30 s gevraagd, één keer voor alle steden op de machine",
+    "updateFrequency": "seconds",
+    "observedLatency": null,
+    "license": "NS API-voorwaarden (apiportal.ns.nl): voor gebruik in eigen toepassingen, NS als bron vermelden. Lees de voorwaarden voor het online gaat.",
+    "class": "live",
+    "status": "integrated",
+    "tested": {
+      "at": "2026-12-17",
+      "result": "HTTP 200, 53 kB, 322 treinen in Nederland (149 Sprinter, 157 Intercity, 16 Arriva)"
+    },
+    "limitations": "Geen lijn of bestemming in deze feed; de kaart zet een trein op het dichtstbijzijnde spoor (tot 250 m). De nauwkeurigheid van een positie loopt tot een paar honderd meter. Zonder NS_API_KEY slaapt de bron.",
+    "adapter": "cities/_nl/adapters/transit/ns.ts"
+  },
+  {
     "id": "luchtmeetnet",
     "name": "Luchtkwaliteit, officiële meetstations",
     "provider": "Luchtmeetnet (RIVM, GGD en provincies)",

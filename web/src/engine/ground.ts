@@ -10,6 +10,9 @@ const PAL: [string, string][] = [
   ['street', '#86837f'], ['avenue', '#7a7774'], ['highway', '#6f6d6b'], ['runway', '#6e6f72'], ['taxiway', '#8a8987'], ['rail', '#8d8274'], ['breakwater', '#9c948a'], ['water', '#4f7f8e'], ['deckside', '#b2aca2'], ['busway', '#a0685a'], ['concourse', '#c8c0b0'],
   // surveyed surfaces (a city's register, such as the Dutch BGT): quiet, flat colours, as a model would have them
   ['asphalt', '#8a8890'], ['clinker', '#a19d9f'], ['paving', '#c5c2bd'], ['square', '#d0ccc5'], ['cyclepath', '#c4948b'], ['yard', '#d2cdc0'],
+  // sports grounds, with their lines drawn in the field's own frame (along: metres from its centre; across: -1 to 1 of its
+  // half width; w8: width x 2; info: length x 2): football, hockey, other field sports, tennis and padel, basketball
+  ['turf', '#6a9f50'], ['hockeyfield', '#4f8f72'], ['sportfield', '#78a258'], ['court', '#b8674b'], ['hardcourt', '#6f8a96'],
 ];
 const col = PAL.map(([, c]) => { const k = new THREE.Color(c); return new THREE.Vector3(k.r, k.g, k.b); });
 export const MATS = Object.fromEntries(PAL.map(([n], i) => [n, i]));
@@ -40,7 +43,47 @@ void main(){
   } else if(m==0||m==11||m==12||m==15||m==16) alb*=.93+.13*rough;
   if(m==20){ alb*=.9+.14*step(.5,fract(vW.x*.35+vW.z*.2))*smoothstep(1.5,.2,px); }
   if(m==7) alb*=.95+.1*rough;
-  if(m>=41) alb*=.96+.06*noise(vW.xz*.03);
+  if(m>=41&&m<47) alb*=.96+.06*noise(vW.xz*.03);
+  if(m>=47&&m<=51&&vInfo>12.){
+    ${'' /* a field's lines: x along from the centre, y across, both in metres; s scales a small field's markings down */}
+    float L2=vInfo*.25, W2=vW8, x=vAlong, y=vAcross*W2, aa=px*.9, vis=smoothstep(1.8,.15,px), lw=.06, ln=0.;
+    float ox=L2-.8, oy=W2-.8, xs=ox-abs(x);
+    if(m<50){
+      ln=max(band(abs(x),ox,lw,aa)*step(abs(y),oy+lw),band(abs(y),oy,lw,aa)*step(abs(x),ox+lw));
+      ln=max(ln,band(x,0.,lw,aa)*step(abs(y),oy));
+      if(m==47||m==49) alb*=.95+.08*step(.5,fract(x/max(ox/6.,1.)));
+    }
+    if(m==47){
+      float s=clamp(ox/52.5,.3,1.);
+      ln=max(ln,band(length(vec2(x,y)),9.15*s,lw,aa));
+      ln=max(ln,band(xs,16.5*s,lw,aa)*step(abs(y),20.15*s)); ln=max(ln,band(abs(y),20.15*s,lw,aa)*step(xs,16.5*s)*step(0.,xs));
+      ln=max(ln,band(xs,5.5*s,lw,aa)*step(abs(y),9.16*s)); ln=max(ln,band(abs(y),9.16*s,lw,aa)*step(xs,5.5*s)*step(0.,xs));
+      ln=max(ln,band(length(vec2(xs-11.*s,y)),9.15*s,lw,aa)*step(16.5*s,xs));
+      ln=max(ln,band(length(vec2(xs-11.*s,y)),.15,.15,aa));
+    }
+    if(m==48){
+      float s=clamp(ox/45.7,.3,1.);
+      ln=max(ln,band(xs,22.9*s,lw,aa)*step(abs(y),oy));
+      ln=max(ln,band(length(vec2(xs,max(abs(y)-1.83*s,0.))),14.63*s,lw,aa)*step(0.,xs));          // the shooting circle
+    }
+    if(m==50){
+      ${'' /* courts side by side across a wide ground, each with its lines and a net */}
+      float n=max(1.,floor(2.*W2/16.)), cw=2.*W2/n, yy=mod(y+W2,cw)-cw*.5, s=clamp(min(ox/11.885,(cw*.5-1.)/5.485),.3,1.);
+      float hx=11.885*s, hy=5.485*s, sy=4.115*s, sv=6.4*s;
+      ln=max(band(abs(x),hx,lw,aa)*step(abs(yy),hy+lw),band(abs(yy),hy,lw,aa)*step(abs(x),hx+lw));
+      ln=max(ln,band(abs(yy),sy,lw,aa)*step(abs(x),hx)); ln=max(ln,band(abs(x),sv,lw,aa)*step(abs(yy),sy)); ln=max(ln,band(yy,0.,lw,aa)*step(abs(x),sv));
+      alb=mix(alb,vec3(.16,.17,.18),band(x,0.,.05,aa)*step(abs(yy),hy+.9)*.85*vis);
+    }
+    if(m==51){
+      float s=clamp(ox/14.,.3,1.), r=length(vec2(xs-1.575*s,y));
+      ln=max(band(abs(x),ox,lw,aa)*step(abs(y),oy+lw),band(abs(y),oy,lw,aa)*step(abs(x),ox+lw));
+      ln=max(ln,band(x,0.,lw,aa)*step(abs(y),oy)); ln=max(ln,band(length(vec2(x,y)),1.8*s,lw,aa));
+      ln=max(ln,band(r,6.75*s,lw,aa)*step(1.575*s,xs)); ln=max(ln,band(abs(y),6.6*s,lw,aa)*step(xs,1.575*s)*step(0.,xs));
+      ln=max(ln,band(xs,5.8*s,lw,aa)*step(abs(y),2.45*s)); ln=max(ln,band(abs(y),2.45*s,lw,aa)*step(xs,5.8*s)*step(0.,xs));
+      alb=mix(alb,alb*.85,step(xs,5.8*s)*step(abs(y),2.45*s)*step(0.,xs));
+    }
+    alb=mix(alb,vec3(.95,.95,.92),clamp(ln,0.,1.)*.9*vis);
+  }
   if(m>=28&&m<=34||m==39){
     road=1.; float ax=abs(vAcross), hw=vW8*.5, d=vAcross*hw, aa=px*.9; float n=floor(mod(vInfo,16.)+.5), one=step(15.5,mod(vInfo,32.));
     alb*=.94+.1*noise(vW.xz*.021);

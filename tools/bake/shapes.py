@@ -105,5 +105,10 @@ def load_gtfs(zip_path):
 import glob
 for f in sorted(glob.glob(GEO + '/misc/gtfs_*.zip')): load_gtfs(f)
 
+# the railway as bake.py laid it (GEO/spoor.json), as one route for trains whose feed gives no line, only a position
+# (cities/_nl/adapters/transit/ns.ts, route 'NS'); hidden: the rails are drawn already
+if os.path.exists(GEO + '/spoor.json'):
+    _sp = json.load(open(GEO + '/spoor.json'))
+    if _sp: rail['NS'] = dict(color='#FFC917', name='Spoor', type='commuter', hidden=True, lines=_sp)
 json.dump(dict(rail=rail, bus=bus), open(OUT + '/shapes.json', 'w'), separators=(',', ':'))
 print('shapes baked:', len(rail), 'rail routes,', len(bus), 'bus routes', flush=True)

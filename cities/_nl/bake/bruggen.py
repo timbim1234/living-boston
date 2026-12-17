@@ -327,6 +327,11 @@ if __name__ == '__main__':
     nb_ = [(shapely.Point(x, y), n) for x, y, k, v, n, *_ in L.get('poi', []) if k == 'man_made' and v == 'bridge' and n]
     rb = [(g, nm) for g, c, link, br, tn, ly, nm, *_ in L['road'] if br and nm]
     rt = shapely.STRtree([g for g, _ in rb]) if rb else None
+    # a station on a viaduct has its canopy over the deck, which the AHN shows as an arch or a pylon (Sloterdijk, Bijlmer ArenA),
+    # and an arch over a road or a railway is mostly a building or a roof: arches are kept over water only
+    st_ = [shapely.Point(x, y) for x, y, k, v, *_ in L.get('poi', []) if k == 'railway' and v in ('station', 'halt')]
+    stt = shapely.STRtree(st_) if st_ else None
+    wa_ = [g for g, *_ in L.get('water', []) if g is not None and not g.is_empty]; wt = shapely.STRtree(wa_) if wa_ else None
     del L
     out = []; stats = collections.Counter()
     with Pool(max(2, min(8, (os.cpu_count() or 4) - 2))) as pool:
@@ -346,6 +351,11 @@ if __name__ == '__main__':
             if len(r['deck']): x, y = local(r['deck'][:, 0], r['deck'][:, 1]); b['deck'] = np.column_stack([x, y, r['deck'][:, 2], r['deck'][:, 3]])
             for p, z in r['piers']:
                 x, y = local(*np.asarray(p.exterior.coords).T); b['piers'].append((shapely.Polygon(np.column_stack([x, y])).buffer(0), z))
+            if len(r['beams']) and stt is not None and len(stt.query(cl, predicate='dwithin', distance=40)):
+                r['beams'] = r['beams'][:0]; stats['by a station'] += 1
+            if len(r['beams']) and ((r['beams'][:, 7] >= 2) & (r['beams'][:, 7] <= 3)).any():
+                wet = sum(wa_[i].intersection(cl).area for i in wt.query(cl, predicate='intersects')) if wt is not None else 0
+                if wet < 0.15 * cl.area: r['beams'] = r['beams'][(r['beams'][:, 7] < 2) | (r['beams'][:, 7] > 3)]; stats['arch on land'] += 1
             if len(r['beams']):
                 bm = r['beams'].copy(); bm[:, 0], bm[:, 1] = local(bm[:, 0], bm[:, 1]); bm[:, 3], bm[:, 4] = local(bm[:, 3], bm[:, 4]); b['beams'] = bm
                 stats.update(f'k{int(q)}' for q in bm[:, 7])

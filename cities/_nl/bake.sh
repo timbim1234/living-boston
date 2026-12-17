@@ -6,7 +6,8 @@
 #   buildings   3DBAG: measured heights (LoD1.3) for the bake, then the LoD2.2 models with their real roofs
 #   labels      EP-Online energy labels per pand (needs EP_ONLINE_API_KEY or EP_ONLINE_KEY_FILE, else skipped)
 #   ground      BGT: the surveyed surfaces (roads, cycle paths, pavements, yards, green, water)
-#   bridges     BGT decks and piers at the AHN's heights, with the pylons, stays and arches of the big ones
+#   bridges     BGT decks and piers at the AHN's heights, with the pylons, stays and arches of the big ones, and their
+#               approaches on the AHN's ground
 #   trees       AHN: every tree with its measured height and crown
 #   lights      BGT: every lichtmast where the municipality keeps them there, on the bridge decks too
 #   data layer  CBS, RIVM, EP-Online, PBL (RUDIFUN) per neighbourhood and the Klimaateffectatlas, in cities/<CITY>/static/stats
@@ -39,6 +40,9 @@ fi
 # the bridges as they stand: the BGT's decks and piers at the heights the AHN measured, and the pylons, stays and arches
 # of the big ones (a few minutes; bake.py puts the roads on the decks, meshes.py draws the rest)
 "$PY" $NL/bruggen.py "$G"
+# the ground as the AHN measured it at 2.5 m, for the embankments that carry a road or a railway up to a bridge: bake.py
+# lays the approaches on it (a few minutes the first time; kept in $G/ras/grond.npy)
+"$PY" $NL/grond.py "$G"
 sh $B/world.sh
 # the buildings as they are: the 3DBAG's LoD2.2 models (real roofs, dormers, towers) in place of the extruded parts
 # (about 450 MB download once for the Amsterdam region, 2 minutes), then the tiles encoded again for the new city version

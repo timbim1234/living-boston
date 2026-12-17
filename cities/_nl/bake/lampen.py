@@ -1,13 +1,15 @@
 """The street lights where they really stand: every lichtmast in the BGT (paal, plus-type lichtmast, CC BY 4.0, PDOK's download
-API), in the tree tiles (t/) in place of the lamps the bake guessed from OSM and lit streets, wherever the BGT has lights
-(cells of 250 m). A light on a bridge stands on its deck (bruggen.py). Most municipalities keep their lights in the BGT's
-optional part (Rotterdam, Zwolle, Almere, Amsterdam: some 700 to the km2 in the centre); one that does not (Amersfoort) keeps the
-guessed lamps, cell by cell. maps_amsterdam.py lamps puts the municipal register in after this, through place() below.
+API), with Rijkswaterstaat's lights along the motorways (KernGIS, CC0) and OpenStreetMap's street lamps (ODbL), a light in two
+of them (within 4 m) once, in the tree tiles (t/) in place of the lamps the bake guessed from lit streets, wherever these have
+lights (cells of 250 m). A light on a bridge, a ramp or a dike stands on it (bruggen.py, bake.py). Most municipalities keep
+their lights in the BGT's optional part (Rotterdam, Zwolle, Almere, Amsterdam: some 700 to the km2 in the centre); where one
+does not (Amersfoort's own streets), the motorways' and OpenStreetMap's lights and the guessed lamps stay, cell by cell.
+maps_amsterdam.py lamps puts the municipal register in after this, through place() below.
 
 Kept: the current version of each pole (no end of registration), in use (bgt-status bestaand), inside the frame.
 
   python lampen.py <G> <OUT>      (needs CITY, and tools/bake on PYTHONPATH; run codec.py after. The extract is kept in
-                                   <G>/bgt/palen.zip: delete it to read the BGT again)"""
+                                   <G>/bgt/palen.zip and <G>/rws/verlichting.csv: delete them to read again)"""
 import collections, glob, gzip, json, os, pickle, re, sys, time, zipfile
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -32,8 +34,8 @@ def ground(OUT):
     return META, height
 
 def decks(G, height):
-    """deck_at(x, n): the highest measured deck within 2.5 m of each point (NaN where there is none), each bridge shifted onto
-    this ground by its ring as bake.py does."""
+    """deck_at(x, n): the highest measured deck within 2.5 m of each point, or the approach it stands on the edge of (bake.py's
+    wegprofiel.npy), NaN where there is none; each bridge shifted onto this ground by its ring as bake.py does."""
     DK = None; bp = os.path.join(G, 'bruggen.pkl')
     if os.path.exists(bp):
         from scipy.spatial import cKDTree
@@ -44,13 +46,23 @@ def decks(G, height):
         if brs:
             DK = np.concatenate([np.column_stack([b['deck'][:, :2], b['deck'][:, 2] + (c0 if s is None else s)]) for b, s in zip(brs, sh)])
             DKT = cKDTree(DK[:, :2])
+    # the approaches bake.py laid on the measured ground (an embankment up to a bridge): a light beside one stands on it
+    RP = None; rp = os.path.join(G, 'wegprofiel.npy')
+    if os.path.exists(rp):
+        from scipy.spatial import cKDTree
+        RP = np.load(rp).astype('f8'); RPT = cKDTree(RP[:, :2])
     def deck_at(x, n):
         out = np.full(len(x), np.nan)
-        if DK is None or not len(x): return out
-        d, k = DKT.query(np.column_stack([x, n]), k=8, distance_upper_bound=2.5)
-        for i in range(len(x)):
-            ok = np.isfinite(d[i])
-            if ok.any(): out[i] = float(DK[k[i][ok], 2].max())
+        if not len(x): return out
+        if DK is not None:
+            d, k = DKT.query(np.column_stack([x, n]), k=8, distance_upper_bound=2.5)
+            for i in range(len(x)):
+                ok = np.isfinite(d[i])
+                if ok.any(): out[i] = float(DK[k[i][ok], 2].max())
+        if RP is not None:
+            d, k = RPT.query(np.column_stack([x, n]), distance_upper_bound=12); ok = np.isfinite(d)
+            if RP.shape[1] > 3: ok[ok] = d[ok] <= RP[k[ok], 3] + 3          # on the road's edge, not beside it
+            out[ok] = np.fmax(out[ok], RP[k[ok], 2])
         return out
     return deck_at
 
@@ -106,6 +118,44 @@ def lichtmasten(path):
                 if m: out.append((float(m.group(1)), float(m.group(2))))
     return np.array(out, 'f8').reshape(-1, 2)
 
+def rws(G):
+    """(e, n) in RD of every light Rijkswaterstaat keeps along its roads near the frame (KernGIS droog, openbare_verlichting_punten,
+    CC0, its WFS as CSV): the motorways, which a municipality's BGT leaves out. Kept in <G>/rws/verlichting.csv."""
+    import csv, urllib.request
+    from geo import X0, X1, N0, N1, inv
+    from rd import wgs_to_rd
+    path = os.path.join(G, 'rws', 'verlichting.csv')
+    if not os.path.exists(path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        lon, lat = inv(np.array([X0, X1, X0, X1]), np.array([N0, N0, N1, N1])); e, n = wgs_to_rd(lon, lat); e, n = np.asarray(e), np.asarray(n)
+        url = ('https://geo.rijkswaterstaat.nl/services/ogc/gdr/kerngis_droog/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature'
+               '&TYPENAMES=openbare_verlichting_punten&OUTPUTFORMAT=csv&BBOX=%d,%d,%d,%d,urn:ogc:def:crs:EPSG::28992'
+               % (e.min() - 100, n.min() - 100, e.max() + 100, n.max() + 100))
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': os.environ.get('USER_AGENT', 'open-data-client/1.0')})
+            data = urllib.request.urlopen(req, timeout=300).read()
+        except Exception as ex: print('lampen: Rijkswaterstaat not reached, its lights left out:', ex, flush=True); return np.zeros((0, 2))
+        open(path + '.part', 'wb').write(data); os.replace(path + '.part', path)
+    out = []
+    with open(path, encoding='utf8', newline='') as f:
+        for r in csv.DictReader(f):
+            v = (r.get('datum_vervallen') or '').strip()
+            if v and not v.startswith('9999'): continue                                   # removed (9999: still standing)
+            m = re.match(r'POINT \(([-\d.]+) ([-\d.]+)', r.get('shape') or '')
+            if m: out.append((float(m.group(1)), float(m.group(2))))
+    return np.array(out, 'f8').reshape(-1, 2)
+
+def merge(parts, d=4.0):
+    """The points of each part in turn, less those within d metres of one already in (a pole in two registers)."""
+    from scipy.spatial import cKDTree
+    have = np.zeros((0, 2))
+    for P in parts:
+        P = np.asarray(P, 'f8').reshape(-1, 2)
+        if not len(P): continue
+        if len(have): dd, _ = cKDTree(have).query(P, distance_upper_bound=d); P = P[~np.isfinite(dd)]
+        have = np.concatenate([have, P])
+    return have
+
 if __name__ == '__main__':
     G, OUT = sys.argv[1], sys.argv[2]
     import fetch_bgt as fb
@@ -113,8 +163,15 @@ if __name__ == '__main__':
     from rd import rd_to_wgs
     ZIP = os.path.join(G, 'bgt', 'palen.zip'); os.makedirs(os.path.dirname(ZIP), exist_ok=True)
     if not os.path.exists(ZIP): fb.fetch(['paal'], ZIP)
-    P = lichtmasten(ZIP); log('lichtmasten in the extract', len(P))
-    if not len(P): print('lampen: no lichtmast in the BGT here, the guessed lamps stay'); sys.exit(0)
-    lon, lat = rd_to_wgs(P[:, 0], P[:, 1]); X, N = fwd(lon, lat); X, N = np.asarray(X), np.asarray(N)
+    def local(P):
+        if not len(P): return np.zeros((0, 2))
+        lon, lat = rd_to_wgs(P[:, 0], P[:, 1]); X, N = fwd(lon, lat); return np.column_stack([np.asarray(X), np.asarray(N)])
+    B = local(lichtmasten(ZIP)); R = local(rws(G))
+    # OpenStreetMap's street lamps (highway=street_lamp), where mappers put them: in a town whose BGT has no lights, the few there are
+    O = np.asarray(pickle.load(open(os.path.join(G, 'osm', 'layers.pkl'), 'rb')).get('lamp', []), 'f8').reshape(-1, 2)
+    log('lichtmasten in the BGT', len(B), 'Rijkswaterstaat', len(R), 'OpenStreetMap', len(O))
+    P = merge([B, R, O])
+    if not len(P): print('lampen: no street lights here, the guessed lamps stay'); sys.exit(0)
+    X, N = P[:, 0], P[:, 1]
     inside = (X >= X0) & (X <= X1) & (N >= N0) & (N <= N1); X, N = X[inside], N[inside]
-    place(X, N, G, OUT, 'lampen (BGT)', least=4)
+    place(X, N, G, OUT, 'lampen (BGT, RWS, OSM)', least=4)

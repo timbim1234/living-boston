@@ -30,11 +30,12 @@ const run = (name, args, env) => {
   p.stdout.on('data', tag); p.stderr.on('data', tag); p.on('exit', (code) => console.log(`[${name}] gestopt (${code})`));
   kids.push(p);
 };
-for (const s of steden) {
+// pas als het menu zijn poort heeft (zie onderaan): draait het al, dan start er niets dubbel
+const begin = () => { for (const s of steden) {
   const env = { CITY: s.id, PORT: String(s.api), WEB_PORT: String(s.web), ...(s.tiles ? { TILES_DIR: s.tiles } : {}), ...(s.data ? { DATA_DIR: s.data } : {}) };
   run(`${s.id}:server`, [join(repo, 'node_modules/tsx/dist/cli.mjs'), 'watch', '--clear-screen=false', 'server/src/main.ts'], env);
   run(`${s.id}:web`, [join(repo, 'node_modules/vite/bin/vite.js'), '--config', 'web/vite.config.ts'], env);
-}
+} };
 const stop = () => { for (const k of kids) k.kill(); process.exit(0); };
 process.on('SIGINT', stop); process.on('SIGTERM', stop);
 
@@ -105,4 +106,9 @@ gate.on('upgrade', (req, sock, head) => {
   });
   up.on('error', () => sock.destroy()); sock.on('error', () => up.destroy());
 });
-gate.listen(PORT, () => console.log(`Stedenmenu op http://localhost:${PORT}/steden (${steden.map((s) => s.id).join(', ')})`));
+gate.on('error', (e) => {
+  if (e.code !== 'EADDRINUSE') throw e;
+  console.log(`Poort ${PORT} is al in gebruik: de steden draaien waarschijnlijk al, open http://localhost:${PORT}/steden. Of stop wat daar draait en start opnieuw.`);
+  process.exit(1);
+});
+gate.listen(PORT, () => { console.log(`Stedenmenu op http://localhost:${PORT}/steden (${steden.map((s) => s.id).join(', ')})`); begin(); });
